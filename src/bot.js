@@ -63,16 +63,36 @@ async function ensureAvatar(client) {
   }
 }
 
-async function registerCommands(client, config) {
-  const data = commands.map((command) => command.toJSON());
-  if (config.guildId) {
-    const guild = await client.guilds.fetch(config.guildId);
-    await guild.commands.set(data);
-    log.info(`Commandes enregistrées sur le serveur ${guild.name}.`);
-  } else {
-    await client.application.commands.set(data);
-    log.info('Commandes enregistrées sur tous les serveurs.');
+/** Enregistre /panneau sur un serveur. Visible tout de suite, contrairement à une commande globale. */
+async function registerCommands(guild) {
+  try {
+    await guild.commands.set(commands.map((command) => command.toJSON()));
+    log.info(`Commande /panneau disponible sur « ${guild.name} ».`);
+  } catch (err) {
+    if (err.code === 50001) {
+      log.error(
+        `Discord refuse les commandes sur « ${guild.name} » : le bot a été invité sans la permission ` +
+          "applications.commands. Réinvite-le avec le lien d'invitation ci-dessus, sans l'expulser.",
+      );
+    } else {
+      log.error(`Commande non enregistrée sur « ${guild.name} » : ${err.message}`);
+    }
   }
+}
+
+async function registerAllCommands(client, config) {
+  let guilds = [...client.guilds.cache.values()];
+  if (config.guildId) {
+    guilds = guilds.filter((guild) => guild.id === config.guildId);
+    if (guilds.length === 0) {
+      log.error(`Le bot n'est pas sur le serveur ${config.guildId} (guildId) : ajoute-le avec le lien d'invitation ci-dessus.`);
+    }
+  } else if (guilds.length === 0) {
+    log.warn("Le bot n'est sur aucun serveur : ajoute-le avec le lien d'invitation ci-dessus.");
+  }
+  for (const guild of guilds) await registerCommands(guild);
+  // Retire d'éventuelles commandes globales d'une ancienne version, qui feraient doublon.
+  await client.application.commands.set([]).catch(() => {});
 }
 
 async function syncPanel(client, config) {
@@ -127,17 +147,19 @@ async function start(config, token) {
       `Lien d'invitation : https://discord.com/oauth2/authorize?client_id=${ready.user.id}` +
         `&scope=bot%20applications.commands&permissions=${INVITE_PERMISSIONS}`,
     );
-    await ensureAvatar(ready);
-    for (const [step, run] of [
-      ['enregistrement des commandes', () => registerCommands(ready, config)],
-      ['publication du panneau', () => syncPanel(ready, config)],
-    ]) {
-      try {
-        await run();
-      } catch (err) {
-        log.error(`Échec de l'étape « ${step} » : ${err.message}`);
-      }
+    await registerAllCommands(ready, config);
+    try {
+      await syncPanel(ready, config);
+    } catch (err) {
+      log.error(`Panneau non publié : ${err.message}`);
     }
+    // En dernier : un changement d'avatar limité par Discord ne doit rien bloquer.
+    ensureAvatar(ready);
+  });
+
+  client.on(Events.GuildCreate, (guild) => {
+    log.info(`Ajouté au serveur « ${guild.name} ».`);
+    if (!config.guildId || guild.id === config.guildId) registerCommands(guild);
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {

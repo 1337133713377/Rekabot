@@ -47,7 +47,7 @@ Pour copier un identifiant : Discord → Paramètres → Avancés → **Mode dé
 
 | Clé | Rôle |
 |---|---|
-| `guildId` | Serveur où enregistrer la commande `/panneau` (instantané). Vide : tous les serveurs. |
+| `guildId` | Ton serveur : `/panneau` n'y est enregistrée que là, et la console prévient si le bot n'y est pas. Vide : tous les serveurs du bot. |
 | `pricesChannelId` | Salon des prix. Le panneau y est publié ou mis à jour à chaque démarrage. Vide : utilise `/panneau`. |
 | `tickets.enabled` | `true` pour afficher le bouton **Ouvrir un ticket**. |
 | `tickets.categoryId` | Catégorie où créer les tickets. |
@@ -69,6 +69,8 @@ npm run check
 | Commande | Qui | Effet |
 |---|---|---|
 | `/panneau [salon]` | Gérer le serveur | Publie le panneau dans le salon, ou met à jour celui qui y est déjà |
+
+La commande est enregistrée sur chaque serveur où se trouve le bot, au démarrage et quand il rejoint un serveur. Seules les personnes avec la permission **Gérer le serveur** la voient. Si elle n'apparaît pas, regarde la console : un message indique la cause (par exemple un bot invité sans `applications.commands`).
 
 ## Tickets
 
