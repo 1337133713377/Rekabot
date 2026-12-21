@@ -123,6 +123,48 @@
     "contact": "Ouvre une issue sur le dépôt GitHub de REKA."
   },
 
+  "help": [
+    {
+      "id": "smartscreen",
+      "title": "Windows affiche « Windows a protégé votre ordinateur »",
+      "answer": "REKA.exe n'est pas signé numériquement, donc Windows SmartScreen prévient au premier lancement. Clique sur « Informations complémentaires », puis « Exécuter quand même »."
+    },
+    {
+      "id": "effets",
+      "title": "Mes effets ne changent pas le son",
+      "answer": [
+        "Ouvre Réglages → Audio : la carte son de REAPER doit indiquer « Voicemeeter Insert Virtual ASIO ».",
+        "Sinon : Réglages → « Ouvrir les préférences audio de REAPER » → Audio system : ASIO → pilote : « Voicemeeter Insert Virtual ASIO ».",
+        "Tant que ce pilote n'est pas choisi, REKA laisse passer le son sans effets plutôt que de le couper."
+      ]
+    },
+    {
+      "id": "reaper",
+      "title": "« REAPER ne répond pas » au démarrage",
+      "answer": "Au tout premier lancement, REAPER analyse tes plugins et peut mettre une minute : clique sur « Réessayer ». Vérifie aussi qu'aucune fenêtre de REAPER (licence d'évaluation, message) n'attend une réponse."
+    },
+    {
+      "id": "craquements",
+      "title": "Le son craque",
+      "answer": "Remonte le tampon d'un cran dans Réglages → Audio → « Tampon de Voicemeeter ». Regarde aussi les jauges CPU et GPU du Master : un clic droit sur un effet → « Mesurer sa charge CPU » montre lequel pèse le plus."
+    },
+    {
+      "id": "discord",
+      "title": "Synchroniser le micro avec Discord",
+      "answer": "La Rich Presence marche sans rien régler. Le micro synchronisé demande une application Discord à ton nom, gratuite et créée en 2 minutes : Discord réserve ce réglage au propriétaire de l'application. L'onglet Réglages → Discord explique les étapes."
+    },
+    {
+      "id": "mises-a-jour",
+      "title": "Comment se font les mises à jour ?",
+      "answer": "Toutes seules. REKA vérifie au démarrage puis régulièrement ; quand une version est prête, une pastille « Mise à jour » apparaît dans le Master. Un clic, et REKA se remplace puis redémarre en gardant tes réglages."
+    },
+    {
+      "id": "reglages",
+      "title": "Où sont mes réglages et le journal ?",
+      "answer": "Dans `%APPDATA%\\REKA` : `config.json` pour les réglages, `app.log` pour le journal. Raccourci : Réglages → « Ouvrir le dossier des journaux ». Pour changer de PC : Réglages → Général → « Exporter… »."
+    }
+  ],
+
   "tickets": {
     "enabled": true,
     "categoryId": "",

@@ -64,13 +64,34 @@ Pour vérifier la configuration sans te connecter à Discord :
 npm run check
 ```
 
-## Commande
+## Commandes
 
 | Commande | Qui | Effet |
 |---|---|---|
-| `/panneau [salon]` | Gérer le serveur | Publie le panneau dans le salon, ou met à jour celui qui y est déjà |
+| `/tarifs` | Tout le monde | Les offres et leurs boutons, en réponse privée |
+| `/reka` | Tout le monde | Présentation de REKA, configuration requise, téléchargement |
+| `/aide [sujet] [public]` | Tout le monde | Solution à un problème courant (SmartScreen, effets, REAPER, son qui craque, Discord, mises à jour, réglages). `public` l'affiche pour tout le salon |
+| `/ticket ouvrir [offre]` | Tout le monde | Ouvre un ticket, comme le bouton du panneau |
+| `/ticket fermer` | Auteur du ticket, équipe | Ferme le ticket, après confirmation |
+| `/ticket ajouter membre` | Équipe | Donne accès au ticket à une autre personne |
+| `/ticket retirer membre` | Équipe | Retire cet accès |
+| `/lien offre [membre]` | Équipe | Envoie dans le salon le lien de paiement d'une offre, au nom du membre (dans un ticket : son auteur) |
+| `/paiement [membre] [email]` | Équipe | Vérifie sur Stripe si le membre a payé, et quelle offre (voir plus bas) |
+| `/panneau [salon]` | Gérer le serveur | Publie le panneau, ou met à jour celui qui y est déjà |
 
-La commande est enregistrée sur chaque serveur où se trouve le bot, au démarrage et quand il rejoint un serveur. Seules les personnes avec la permission **Gérer le serveur** la voient. Si elle n'apparaît pas, regarde la console : un message indique la cause (par exemple un bot invité sans `applications.commands`).
+L'équipe, ce sont les rôles de `tickets.staffRoleIds` et les membres qui peuvent gérer le serveur, les salons ou les messages. Les commandes de l'équipe sont cachées aux autres membres ; pour changer qui les voit : Paramètres du serveur → **Intégrations** → reka.
+
+Les commandes sont enregistrées sur le serveur `guildId` au démarrage. Si elles n'apparaissent pas, regarde la console : un message indique la cause (par exemple un bot invité sans `applications.commands`). Dans Discord, **Ctrl+R** recharge la liste.
+
+### Vérifier les paiements (facultatif)
+
+`/paiement` n'apparaît que si le bot a une clé Stripe. Elle lit les paiements sans pouvoir rien modifier.
+
+1. Dashboard Stripe → **Développeurs** → **Clés API** → **Créer une clé restreinte**.
+2. Donne-lui seulement **Checkout Sessions : lecture** et **Payment Links : lecture**.
+3. Sur bot-hosting.net, onglet **Environment** : variable `STRIPE_SECRET_KEY` avec cette clé (`rk_live_…`), cochée **secret**. Redémarre.
+
+Le bot retrouve un paiement par l'identifiant Discord joint au lien de paiement, ou par l'adresse e-mail donnée dans l'option `email`.
 
 ## Tickets
 
@@ -82,7 +103,9 @@ Un ticket par personne. Le salon n'est visible que par son auteur, les rôles de
 index.js          démarrage et vérification de la config
 config.json       offres, liens, textes, salons
 assets/           logo et bannière
-src/bot.js        connexion, commande, boutons
+src/bot.js        connexion et boutons
+src/commands.js   commandes
+src/stripe.js     lecture des paiements Stripe (/paiement)
 src/views.js      contenu des messages
 src/panel.js      publication du panneau
 src/tickets.js    tickets

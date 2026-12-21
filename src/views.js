@@ -73,13 +73,8 @@ function rowsOf(buttons, perRow = 5) {
 
 /* ------------------------------------------------------------------ panneau */
 
-/** Le message du salon des prix : bannière, résumé des offres et boutons. */
-function panelMessage(config) {
-  const logoUrl = `attachment://${LOGO_FILE}`;
-
-  const banner = new EmbedBuilder().setColor(config.brand.color).setImage(`attachment://${BANNER_FILE}`);
-
-  const main = baseEmbed(config, logoUrl)
+function pricesEmbed(config, logoUrl) {
+  const embed = baseEmbed(config, logoUrl)
     .setTitle(config.panel.title || 'Tarifs')
     .setDescription(config.panel.description || null)
     .addFields(
@@ -89,8 +84,11 @@ function panelMessage(config) {
         return { name: offer.name, value: [price, offer.summary].filter(Boolean).join('\n'), inline: true };
       }),
     );
-  if (config.panel.paymentNote) main.addFields({ name: 'Paiement', value: config.panel.paymentNote });
+  if (config.panel.paymentNote) embed.addFields({ name: 'Paiement', value: config.panel.paymentNote });
+  return embed;
+}
 
+function pricesButtons(config) {
   const offerButtons = config.offers.map((offer) =>
     new ButtonBuilder().setCustomId(ID.offer(offer.id)).setLabel(offer.name).setStyle(ButtonStyle.Secondary),
   );
@@ -99,10 +97,15 @@ function panelMessage(config) {
     new ButtonBuilder().setCustomId(ID.license).setLabel('Licence').setStyle(ButtonStyle.Secondary),
     ticketButton(config),
   ];
+  return [...rowsOf(offerButtons), ...rowsOf(infoButtons)];
+}
 
+/** Le message du salon des prix : bannière, résumé des offres et boutons. */
+function panelMessage(config) {
+  const banner = new EmbedBuilder().setColor(config.brand.color).setImage(`attachment://${BANNER_FILE}`);
   return {
-    embeds: [banner, main],
-    components: [...rowsOf(offerButtons), ...rowsOf(infoButtons)],
+    embeds: [banner, pricesEmbed(config, `attachment://${LOGO_FILE}`)],
+    components: pricesButtons(config),
     files: [
       new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE }),
       new AttachmentBuilder(LOGO_PATH, { name: LOGO_FILE }),
@@ -110,10 +113,18 @@ function panelMessage(config) {
   };
 }
 
+/** Les tarifs en réponse à /tarifs, avec les mêmes boutons que le panneau. */
+function pricesView(config, { logoUrl }) {
+  return { embeds: [pricesEmbed(config, logoUrl)], components: pricesButtons(config) };
+}
+
 /* --------------------------------------------------------------- réponses */
 
-/** Détail d'une offre, avec son lien de paiement. Réponse visible par la personne seule. */
-function offerView(offer, config, { userId, logoUrl }) {
+/**
+ * Détail d'une offre, avec son lien de paiement au nom de userId.
+ * withTicket : ajoute le bouton « Ouvrir un ticket ».
+ */
+function offerView(offer, config, { userId, logoUrl, withTicket = true }) {
   let price = formatPrice(offer.price, config);
   if (offer.regularPrice) price += `\nau lieu de ${formatAmount(offer.regularPrice, config)}`;
 
@@ -138,7 +149,7 @@ function offerView(offer, config, { userId, logoUrl }) {
       .setStyle(ButtonStyle.Link)
       .setURL(paymentLink(offer, config, userId))
       .setLabel(`Payer ${formatPrice(offer.price, config)}`),
-    ticketButton(config, offer.id, 'Ouvrir un ticket', ButtonStyle.Secondary),
+    withTicket ? ticketButton(config, offer.id, 'Ouvrir un ticket', ButtonStyle.Secondary) : null,
   ];
 
   return { embeds: [embed], components: rowsOf(buttons) };
@@ -181,6 +192,51 @@ function licenseView(config, { logoUrl }) {
   return { embeds: [embed], components: rowsOf(buttons) };
 }
 
+/** Réponses aux problèmes courants : un sujet, ou tous. */
+function helpView(config, { topicId, logoUrl }) {
+  const topics = topicId ? config.help.filter((topic) => topic.id === topicId) : config.help;
+  const embed = baseEmbed(config, logoUrl).setTitle(topics.length === 1 ? topics[0].title : 'Aide REKA');
+  if (topics.length === 1) embed.setDescription(topics[0].answer);
+  else embed.addFields(topics.map((topic) => ({ name: topic.title, value: topic.answer })));
+
+  const buttons = [
+    new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(config.links.documentation).setLabel('Documentation complète'),
+  ];
+  if (config.links.issues) {
+    buttons.push(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(config.links.issues).setLabel('Signaler un problème'));
+  }
+  return { embeds: [embed], components: rowsOf(buttons) };
+}
+
+/** Résultat de /paiement. */
+function paymentsView(config, { userId, email, results, missingOffers, logoUrl }) {
+  const who = [userId && `Membre : <@${userId}>`, email && `E-mail : ${email}`].filter(Boolean).join('\n');
+  const embed = baseEmbed(config, logoUrl).setTitle('Paiements Stripe');
+
+  if (results.length === 0) {
+    embed.setDescription(
+      `${who}\n\nAucun paiement trouvé. Si l'acheteur a payé sans passer par le bot, relance avec l'option email ` +
+        "et l'adresse utilisée au paiement.",
+    );
+  } else {
+    const lines = results.slice(0, 15).map((payment) => {
+      const amount = new Intl.NumberFormat('fr-FR', { style: 'currency', currency: payment.currency.toUpperCase() })
+        .format(payment.amount / 100);
+      const by = payment.matchedBy === 'discord' ? 'trouvé par identifiant Discord' : 'trouvé par e-mail';
+      return `**${payment.offer.name}** · ${amount} TTC · <t:${payment.created}:D>\n${payment.email ?? 'e-mail inconnu'} · ${by}`;
+    });
+    if (results.length > 15) lines.push(`Et ${results.length - 15} autres.`);
+    embed.setDescription(`${who}\n\n${lines.join('\n\n')}`);
+  }
+  if (missingOffers.length) {
+    embed.addFields({
+      name: 'Non vérifié',
+      value: `Lien introuvable dans ce compte Stripe : ${missingOffers.map((offer) => offer.name).join(', ')}.`,
+    });
+  }
+  return { embeds: [embed] };
+}
+
 /** Premier message d'un ticket. */
 function ticketWelcome(config, { userId, offer, logoUrl }) {
   const embed = baseEmbed(config, logoUrl).setTitle('Ticket ouvert').setDescription(config.tickets.welcome || null);
@@ -211,7 +267,10 @@ module.exports = {
   LOGO_PATH,
   formatPrice,
   panelMessage,
+  pricesView,
   offerView,
+  helpView,
+  paymentsView,
   aboutView,
   licenseView,
   ticketWelcome,

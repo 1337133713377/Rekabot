@@ -1,19 +1,10 @@
 'use strict';
 
-const {
-  ActivityType,
-  Client,
-  Events,
-  GatewayIntentBits,
-  InteractionContextType,
-  MessageFlags,
-  Options,
-  PermissionFlagsBits,
-  SlashCommandBuilder,
-} = require('discord.js');
+const { ActivityType, Client, Events, GatewayIntentBits, MessageFlags, Options, PermissionFlagsBits } = require('discord.js');
 const { ID, LOGO_PATH, offerView, aboutView, licenseView } = require('./views');
-const { publishPanel, POSTABLE } = require('./panel');
+const { publishPanel } = require('./panel');
 const { openTicket, askClose, confirmClose } = require('./tickets');
+const { buildCommands, handleCommand } = require('./commands');
 const log = require('./log');
 
 // Voir le salon, Envoyer des messages, Gérer les salons, Intégrer des liens,
@@ -26,20 +17,6 @@ const INVITE_PERMISSIONS = (
   PermissionFlagsBits.AttachFiles |
   PermissionFlagsBits.ReadMessageHistory
 ).toString();
-
-const commands = [
-  new SlashCommandBuilder()
-    .setName('panneau')
-    .setDescription('Publie ou met à jour le panneau des tarifs REKA.')
-    .addChannelOption((option) =>
-      option
-        .setName('salon')
-        .setDescription('Salon où publier le panneau (par défaut : ce salon)')
-        .addChannelTypes(...POSTABLE),
-    )
-    .setDefaultMemberPermissions(PermissionFlagsBits.ManageGuild)
-    .setContexts(InteractionContextType.Guild),
-];
 
 function createClient() {
   return new Client({
@@ -63,11 +40,11 @@ async function ensureAvatar(client) {
   }
 }
 
-/** Enregistre /panneau sur un serveur. Visible tout de suite, contrairement à une commande globale. */
-async function registerCommands(guild) {
+/** Enregistre les commandes sur un serveur. Visibles tout de suite, contrairement aux commandes globales. */
+async function registerCommands(guild, commands) {
   try {
     await guild.commands.set(commands.map((command) => command.toJSON()));
-    log.info(`Commande /panneau disponible sur « ${guild.name} ».`);
+    log.info(`Commandes disponibles sur « ${guild.name} » : ${commands.map((command) => `/${command.name}`).join(' ')}`);
   } catch (err) {
     if (err.code === 50001) {
       log.error(
@@ -75,12 +52,12 @@ async function registerCommands(guild) {
           "applications.commands. Réinvite-le avec le lien d'invitation ci-dessus, sans l'expulser.",
       );
     } else {
-      log.error(`Commande non enregistrée sur « ${guild.name} » : ${err.message}`);
+      log.error(`Commandes non enregistrées sur « ${guild.name} » : ${err.message}`);
     }
   }
 }
 
-async function registerAllCommands(client, config) {
+async function registerAllCommands(client, config, commands) {
   let guilds = [...client.guilds.cache.values()];
   if (config.guildId) {
     guilds = guilds.filter((guild) => guild.id === config.guildId);
@@ -90,7 +67,7 @@ async function registerAllCommands(client, config) {
   } else if (guilds.length === 0) {
     log.warn("Le bot n'est sur aucun serveur : ajoute-le avec le lien d'invitation ci-dessus.");
   }
-  for (const guild of guilds) await registerCommands(guild);
+  for (const guild of guilds) await registerCommands(guild, commands);
   // Retire d'éventuelles commandes globales d'une ancienne version, qui feraient doublon.
   await client.application.commands.set([]).catch(() => {});
 }
@@ -103,14 +80,6 @@ async function syncPanel(client, config) {
   const channel = await client.channels.fetch(config.pricesChannelId);
   const { updated } = await publishPanel(channel, config);
   log.info(`Panneau ${updated ? 'mis à jour' : 'publié'} dans #${channel.name}.`);
-}
-
-async function handleCommand(interaction, config) {
-  if (interaction.commandName !== 'panneau') return;
-  const channel = interaction.options.getChannel('salon') ?? interaction.channel;
-  await interaction.deferReply({ flags: MessageFlags.Ephemeral });
-  const { message, updated } = await publishPanel(channel, config);
-  await interaction.editReply(`Panneau ${updated ? 'mis à jour' : 'publié'} : ${message.url}`);
 }
 
 async function handleButton(interaction, config) {
@@ -129,6 +98,7 @@ async function handleButton(interaction, config) {
   if (kind === 'ticket' && action === 'open') return openTicket(interaction, config, findOffer(extra), context.logoUrl);
   if (interaction.customId === ID.ticketClose) return askClose(interaction, config);
   if (interaction.customId === ID.ticketConfirm) return confirmClose(interaction, config);
+  return undefined;
 }
 
 function explain(err) {
@@ -138,8 +108,14 @@ function explain(err) {
   return 'Une erreur est survenue. Réessaie dans un instant.';
 }
 
-async function start(config, token) {
+async function start(config, { token, stripeKey }) {
   const client = createClient();
+  const commands = buildCommands(config, { stripeEnabled: Boolean(stripeKey) });
+
+  if (stripeKey) {
+    log.info('Vérification des paiements Stripe activée (/paiement).');
+    if (stripeKey.startsWith('sk_')) log.warn('Conseil : utilise une clé Stripe restreinte (rk_…) en lecture seule.');
+  }
 
   client.once(Events.ClientReady, async (ready) => {
     log.info(`Connecté en tant que ${ready.user.tag}.`);
@@ -147,7 +123,7 @@ async function start(config, token) {
       `Lien d'invitation : https://discord.com/oauth2/authorize?client_id=${ready.user.id}` +
         `&scope=bot%20applications.commands&permissions=${INVITE_PERMISSIONS}`,
     );
-    await registerAllCommands(ready, config);
+    await registerAllCommands(ready, config, commands);
     try {
       await syncPanel(ready, config);
     } catch (err) {
@@ -159,13 +135,16 @@ async function start(config, token) {
 
   client.on(Events.GuildCreate, (guild) => {
     log.info(`Ajouté au serveur « ${guild.name} ».`);
-    if (!config.guildId || guild.id === config.guildId) registerCommands(guild);
+    if (!config.guildId || guild.id === config.guildId) registerCommands(guild, commands);
   });
 
   client.on(Events.InteractionCreate, async (interaction) => {
     if (!interaction.inGuild()) return;
     try {
-      if (interaction.isChatInputCommand()) return await handleCommand(interaction, config);
+      if (interaction.isChatInputCommand()) {
+        const context = { userId: interaction.user.id, logoUrl: logoUrl(interaction.client), stripeKey };
+        return await handleCommand(interaction, config, context);
+      }
       if (interaction.isButton() && interaction.customId.startsWith(ID.PREFIX)) return await handleButton(interaction, config);
     } catch (err) {
       log.error(`Interaction ${interaction.isButton() ? interaction.customId : interaction.commandName} : ${err.stack || err}`);
@@ -174,6 +153,7 @@ async function start(config, token) {
       else if (interaction.replied) await interaction.followUp(reply).catch(() => {});
       else await interaction.reply(reply).catch(() => {});
     }
+    return undefined;
   });
 
   client.on(Events.Error, (err) => log.error(`Client : ${err.message}`));
@@ -190,4 +170,4 @@ async function start(config, token) {
   return client;
 }
 
-module.exports = { start, commands, handleButton, handleCommand };
+module.exports = { start, handleButton };

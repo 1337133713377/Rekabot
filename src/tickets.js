@@ -34,8 +34,11 @@ function channelName(user) {
   return `ticket-${slug || user.id}`;
 }
 
+/** Équipe : rôle de config.tickets.staffRoleIds, ou modérateur du serveur. */
 function isStaff(interaction, config) {
-  if (interaction.memberPermissions?.has(PermissionFlagsBits.ManageChannels)) return true;
+  const perms = interaction.memberPermissions;
+  const moderator = [PermissionFlagsBits.ManageGuild, PermissionFlagsBits.ManageChannels, PermissionFlagsBits.ManageMessages];
+  if (moderator.some((flag) => perms?.has(flag))) return true;
   const roles = interaction.member?.roles;
   const ids = roles?.cache ? [...roles.cache.keys()] : Array.isArray(roles) ? roles : [];
   return ids.some((id) => config.tickets.staffRoleIds.includes(id));
@@ -106,4 +109,43 @@ async function confirmClose(interaction, config) {
   await channel.delete(`Ticket fermé par ${interaction.user.username} (${interaction.user.id})`);
 }
 
-module.exports = { openTicket, askClose, confirmClose };
+/** /ticket ajouter et /ticket retirer : réservés à l'équipe, dans un ticket. */
+async function checkStaffInTicket(interaction, config) {
+  const owner = ticketOwner(interaction.channel);
+  if (!owner) {
+    await interaction.reply({ flags: MessageFlags.Ephemeral, content: "Utilise cette commande dans un ticket." });
+    return null;
+  }
+  if (!isStaff(interaction, config)) {
+    await interaction.reply({ flags: MessageFlags.Ephemeral, content: "Réservé à l'équipe." });
+    return null;
+  }
+  return owner;
+}
+
+async function addMember(interaction, config, user) {
+  if (!(await checkStaffInTicket(interaction, config))) return;
+  if (user.bot) return interaction.reply({ flags: MessageFlags.Ephemeral, content: "Impossible d'ajouter un bot." });
+  await interaction.channel.permissionOverwrites.edit(
+    user.id,
+    Object.fromEntries(MEMBER_ACCESS.map((flag) => [flagName(flag), true])),
+    { reason: `Ajouté au ticket par ${interaction.user.username}` },
+  );
+  return interaction.reply({ content: `${user} a été ajouté au ticket.`, allowedMentions: { users: [user.id] } });
+}
+
+async function removeMember(interaction, config, user) {
+  const owner = await checkStaffInTicket(interaction, config);
+  if (!owner) return;
+  if (user.id === owner) {
+    return interaction.reply({ flags: MessageFlags.Ephemeral, content: "L'auteur du ticket ne peut pas en être retiré : ferme le ticket." });
+  }
+  await interaction.channel.permissionOverwrites.delete(user.id, `Retiré du ticket par ${interaction.user.username}`);
+  return interaction.reply({ content: `${user} a été retiré du ticket.`, allowedMentions: { parse: [] } });
+}
+
+function flagName(flag) {
+  return Object.keys(PermissionFlagsBits).find((name) => PermissionFlagsBits[name] === flag);
+}
+
+module.exports = { openTicket, askClose, confirmClose, addMember, removeMember, ticketOwner, isStaff };

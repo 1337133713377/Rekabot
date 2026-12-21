@@ -7,24 +7,31 @@ const { loadConfig, loadEnvFile, ConfigError } = require('./src/config');
 const log = require('./src/log');
 
 function check(config) {
-  // Construit chaque message pour vérifier la config sans se connecter à Discord.
-  const { panelMessage, offerView, aboutView, licenseView, ticketWelcome, formatPrice } = require('./src/views');
-  const { commands } = require('./src/bot');
+  // Construit chaque message et chaque commande pour vérifier la config sans se connecter à Discord.
+  const views = require('./src/views');
+  const { buildCommands } = require('./src/commands');
   const context = { userId: '100000000000000000', logoUrl: 'https://cdn.discordapp.com/embed/avatars/0.png' };
   const json = (payload) => {
     payload.embeds.forEach((embed) => embed.toJSON());
     (payload.components ?? []).forEach((row) => row.toJSON());
   };
 
-  json(panelMessage(config));
+  json(views.panelMessage(config));
+  json(views.pricesView(config, context));
   for (const offer of config.offers) {
-    json(offerView(offer, config, context));
-    log.info(`Offre ${offer.id} : ${offer.name}, ${formatPrice(offer.price, config)}, ${offer.paymentUrl}`);
+    json(views.offerView(offer, config, context));
+    json(views.offerView(offer, config, { ...context, withTicket: false }));
+    log.info(`Offre ${offer.id} : ${offer.name}, ${views.formatPrice(offer.price, config)}, ${offer.paymentUrl}`);
   }
-  json(aboutView(config, context));
-  json(licenseView(config, context));
-  json(ticketWelcome(config, { userId: context.userId, offer: config.offers[0] }));
+  json(views.aboutView(config, context));
+  json(views.licenseView(config, context));
+  json(views.helpView(config, context));
+  config.help.forEach((topic) => json(views.helpView(config, { ...context, topicId: topic.id })));
+  json(views.ticketWelcome(config, { userId: context.userId, offer: config.offers[0] }));
+  json(views.paymentsView(config, { userId: context.userId, results: [], missingOffers: [], ...context }));
+  const commands = buildCommands(config, { stripeEnabled: true });
   commands.forEach((command) => command.toJSON());
+  log.info(`Commandes : ${commands.map((command) => `/${command.name}`).join(' ')}`);
   log.info('Configuration valide.');
 }
 
@@ -39,8 +46,9 @@ function main() {
     log.error('DISCORD_TOKEN est vide. Sur bot-hosting.net : onglet Environment, variable DISCORD_TOKEN (secrète).');
     process.exit(1);
   }
+  const stripeKey = process.env.STRIPE_SECRET_KEY?.trim() || undefined;
   require('./src/bot')
-    .start(config, token)
+    .start(config, { token, stripeKey })
     .catch((err) => {
       log.error(err.code === 'TokenInvalid' ? 'DISCORD_TOKEN est invalide.' : `Démarrage impossible : ${err.message}`);
       process.exit(1);

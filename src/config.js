@@ -96,6 +96,18 @@ function loadConfig() {
     };
   });
 
+  const help = (raw.help ?? []).map((topic, index) => {
+    const where = `help[${index}]`;
+    if (!OFFER_ID.test(topic.id ?? '')) fail(`${where}.id : lettres minuscules, chiffres et tirets uniquement.`);
+    const title = text(topic.title);
+    const answer = text(topic.answer);
+    if (!title || title.length > 100) fail(`${where}.title est obligatoire (100 caractères au maximum).`);
+    if (!answer || answer.length > 1024) fail(`${where}.answer est obligatoire (1024 caractères au maximum).`);
+    return { id: topic.id, title, answer };
+  });
+  if (help.length > 25) fail('help : 25 sujets au maximum.');
+  if (new Set(help.map((topic) => topic.id)).size !== help.length) fail('help : deux sujets ont le même id.');
+
   const tickets = raw.tickets ?? {};
   const staffRoleIds = (tickets.staffRoleIds ?? []).map((id, i) => checkId(id, `tickets.staffRoleIds[${i}]`)).filter(Boolean);
 
@@ -135,6 +147,7 @@ function loadConfig() {
       forbidden: (raw.license?.forbidden ?? []).map(String),
       contact: text(raw.license?.contact),
     },
+    help,
     tickets: {
       enabled: tickets.enabled === true,
       categoryId: checkId(tickets.categoryId, 'tickets.categoryId'),
