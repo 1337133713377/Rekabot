@@ -33,6 +33,12 @@ function cleanKey(raw) {
 
 /** Erreur visible dans la clé elle-même, avant même de l'envoyer à Stripe ; null si elle a la bonne forme. */
 function keyProblem(key) {
+  if (key.startsWith('mk_')) {
+    return (
+      "c'est l'identifiant de la clé (mk_…), pas la clé elle-même. La clé commence par rk_live_ : " +
+      "si Stripe ne l'affiche plus, crée une nouvelle clé restreinte et copie-la dès qu'elle s'affiche."
+    );
+  }
   if (key.startsWith('pk_')) return "c'est la clé publiable (pk_…). Il faut une clé restreinte (rk_live_…).";
   if (key.startsWith('whsec_')) return "c'est un secret de webhook (whsec_…). Il faut une clé restreinte (rk_live_…).";
   if (key.includes('…') || key.includes('...')) return 'elle est coupée (elle contient « … ») : copie-la en entier.';
