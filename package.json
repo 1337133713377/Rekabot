@@ -1,0 +1,19 @@
+{
+  "name": "rekabot",
+  "version": "1.0.0",
+  "description": "Bot Discord REKA : tarifs, détail des offres, liens de paiement Stripe et tickets.",
+  "main": "index.js",
+  "private": true,
+  "license": "SEE LICENSE IN LICENSE",
+  "author": "Regrettable et Zerka",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node index.js --check"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "discord.js": "^14.28.1"
+  }
+}

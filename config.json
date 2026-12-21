@@ -1,0 +1,135 @@
+{
+  "guildId": "",
+  "pricesChannelId": "",
+
+  "brand": {
+    "name": "REKA",
+    "color": "#C9A54C",
+    "footer": "REKA · © 2026 Regrettable et Zerka · reka.help"
+  },
+
+  "links": {
+    "website": "https://reka.help",
+    "documentation": "https://reka.help/help.html",
+    "github": "https://github.com/1337133713377/reka",
+    "download": "https://github.com/1337133713377/reka/releases/latest/download/REKA.exe",
+    "license": "https://github.com/1337133713377/reka/blob/main/LICENSE",
+    "issues": "https://github.com/1337133713377/reka/issues"
+  },
+
+  "pricing": {
+    "currency": "EUR",
+    "excludingTax": true,
+    "taxNote": "Prix hors taxes : la TVA de ton pays s'ajoute au moment du paiement.",
+    "attachDiscordId": true
+  },
+
+  "panel": {
+    "title": "Tarifs",
+    "description": [
+      "REKA est une console de mixage complète pour Windows 10 et 11 : Voicemeeter pour le son, tes plugins VST pour les effets, une seule fenêtre pour tout piloter.",
+      "",
+      "Le logiciel est gratuit. Les traitements sont en option, en paiement unique.",
+      "",
+      "Choisis une offre ci-dessous pour voir son détail et son lien de paiement."
+    ],
+    "paymentNote": [
+      "Paiement sécurisé sur Stripe. Une facture est établie pour chaque achat.",
+      "Prix hors taxes : la TVA de ton pays s'ajoute au moment du paiement."
+    ]
+  },
+
+  "offers": [
+    {
+      "id": "micro",
+      "name": "Traitement Micro",
+      "price": 10,
+      "summary": "Pour ta voix au micro",
+      "description": "Le traitement de ta voix au micro, en option de REKA.",
+      "includes": [],
+      "paymentUrl": "https://buy.stripe.com/00wbJ2eyq2qYdI5dD76Vq00"
+    },
+    {
+      "id": "diffusion",
+      "name": "Traitement Diffusion",
+      "price": 10,
+      "summary": "Pour le son de ta diffusion",
+      "description": "Le traitement du son de ta diffusion en direct, en option de REKA.",
+      "includes": [],
+      "paymentUrl": "https://buy.stripe.com/7sY8wQ75Yd5C33r2Yt6Vq01"
+    },
+    {
+      "id": "bundle",
+      "name": "Bundle Micro + Diffusion",
+      "price": 15,
+      "regularPrice": 20,
+      "summary": "Les deux traitements",
+      "description": "Les deux traitements, Micro et Diffusion, pour 5 € de moins.",
+      "includes": ["Traitement Micro", "Traitement Diffusion"],
+      "paymentUrl": "https://buy.stripe.com/eVq3cw1LEd5C8nLeHb6Vq02"
+    }
+  ],
+
+  "afterPayment": [
+    "Garde ton reçu Stripe : il permet de retrouver ta commande.",
+    "Pour toute question sur ta commande, contacte l'équipe en indiquant l'adresse e-mail utilisée au paiement."
+  ],
+
+  "about": {
+    "title": "REKA",
+    "description": [
+      "Console de mixage complète pour Windows 10 et 11. Voicemeeter pour le son, tes plugins VST pour les effets, une seule fenêtre pour tout piloter.",
+      "",
+      "Gratuite, sans compte, un seul fichier à lancer, mises à jour automatiques."
+    ],
+    "features": [
+      "Faders, mutes, VU-mètres et routing de Voicemeeter Potato ou Banana, sans ouvrir sa fenêtre",
+      "Plugins VST2, VST3 et CLAP sur chaque entrée, rangés à la souris",
+      "Routing en un clic : Monitor, Mic Out, Discord, Obs",
+      "Volume et mute par application",
+      "Correction de casque AutoEQ et son surround virtuel",
+      "Jauges de charge CPU et GPU",
+      "43 thèmes et 15 styles d'interface",
+      "Micro synchronisé avec Discord et Rich Presence",
+      "Toute la configuration dans un fichier .reka"
+    ],
+    "requirements": [
+      "Windows 10 ou 11, 64 bits",
+      "Voicemeeter Potato ou Banana",
+      "Moteur d'effets au choix : REAPER (conseillé), moteur REKA intégré, FL Studio, Equalizer APO, ou aucun"
+    ],
+    "firstLaunch": "REKA.exe n'est pas signé numériquement : Windows SmartScreen affiche un avertissement au premier lancement. Clique sur « Informations complémentaires », puis « Exécuter quand même ».",
+    "demo": "Lance `REKA.exe --demo` pour voir la console avec des moteurs simulés, sans Voicemeeter ni REAPER."
+  },
+
+  "license": {
+    "summary": [
+      "REKA est gratuit à utiliser, y compris pour un usage commercial : stream monétisé, studio, événement.",
+      "Le code est public mais n'est pas open source. © 2026 Regrettable et Zerka, tous droits réservés."
+    ],
+    "allowed": [
+      "Télécharger REKA.exe depuis les releases officielles et l'utiliser sur autant de PC que tu veux",
+      "Lire et étudier le code source, et le compiler pour ton usage personnel",
+      "Proposer des modifications par pull request sur le dépôt officiel",
+      "Partager tes fichiers .reka, tes captures et tes vidéos de REKA"
+    ],
+    "forbidden": [
+      "Reprendre le code, l'interface, les thèmes ou les images dans un autre logiciel",
+      "Redistribuer REKA, modifié ou non, ailleurs que par les releases officielles",
+      "Vendre ou proposer comme service un logiciel dérivé de REKA",
+      "Utiliser le nom ou le logo REKA pour un autre logiciel"
+    ],
+    "contact": "Ouvre une issue sur le dépôt GitHub de REKA."
+  },
+
+  "tickets": {
+    "enabled": true,
+    "categoryId": "",
+    "staffRoleIds": [],
+    "welcome": [
+      "Explique ta demande dans ce salon : question avant achat, commande ou autre.",
+      "Si ta demande concerne une commande, indique l'adresse e-mail utilisée au paiement.",
+      "L'équipe te répond ici."
+    ]
+  }
+}

@@ -1,0 +1,110 @@
+LICENCE DU BOT DISCORD REKA
+
+Copyright © 2026 Regrettable et Zerka. Tous droits réservés.
+
+Le « Bot » désigne ici le code source et tous les fichiers de ce dépôt : le
+code, la configuration, les textes, le nom « REKA », le logo et les images.
+Le Bot appartient à ses auteurs, Regrettable et Zerka. Il fait partie de
+l'identité de REKA, dont la licence s'applique aussi au nom, au logo et aux
+textes repris ici (https://github.com/1337133713377/reka/blob/main/LICENSE).
+
+Le Bot n'est PAS sous licence libre (open source) : sauf ce que la section 1
+autorise, aucun droit n'est accordé.
+
+
+1. CE QUE TU PEUX FAIRE
+
+  a) Utiliser le Bot tel qu'il fonctionne sur les serveurs Discord où les
+     auteurs l'ont installé.
+  b) Lire le code si les auteurs t'y ont donné accès.
+
+
+2. CE QUI EST INTERDIT SANS L'ACCORD ÉCRIT DES AUTEURS
+
+  a) Copier, reprendre ou adapter tout ou partie du code, des textes ou des
+     images dans un autre bot ou un autre logiciel, gratuit ou payant.
+  b) Héberger, faire tourner ou distribuer une copie du Bot, modifiée ou non.
+  c) Utiliser le nom « REKA », le logo ou l'identité visuelle de REKA, ou
+     faire croire qu'un bot non officiel vient des auteurs.
+  d) Modifier les liens de paiement pour encaisser des paiements au nom de
+     REKA.
+  e) Retirer ou modifier les mentions de copyright et cette licence.
+
+
+3. COMPOSANTS TIERS
+
+Les bibliothèques listées dans package.json (dont discord.js, licence
+Apache 2.0) ne sont pas couvertes par cette licence et restent sous la leur.
+Discord et Stripe sont des marques de leurs propriétaires. REKA n'est affilié
+à aucun d'eux.
+
+
+4. ABSENCE DE GARANTIE
+
+Le Bot est fourni « tel quel », sans garantie d'aucune sorte. Dans les limites
+permises par la loi, les auteurs ne sont pas responsables des dommages liés à
+son utilisation.
+
+
+5. FIN DES DROITS
+
+Toute violation de cette licence met fin, automatiquement et sans préavis, aux
+droits accordés à la section 1. Les auteurs peuvent faire retirer toute copie
+non autorisée, notamment par une demande de retrait (DMCA) auprès de
+l'hébergeur.
+
+Pour toute demande d'autorisation : ouvrir une issue sur
+https://github.com/1337133713377/reka/issues
+
+La version française de cette licence fait foi. La traduction anglaise
+ci-dessous est donnée pour information.
+
+
+-------------------------------------------------------------------------------
+
+REKA DISCORD BOT LICENSE (English translation, for information only)
+
+Copyright © 2026 Regrettable and Zerka. All rights reserved.
+
+The "Bot" here means the source code and every file in this repository: the
+code, the configuration, the texts, the "REKA" name, the logo and the images.
+The Bot belongs to its authors, Regrettable and Zerka. It is part of the REKA
+identity, whose license also covers the name, logo and texts used here.
+
+The Bot is NOT open source: except for what section 1 allows, no rights are
+granted.
+
+1. WHAT YOU MAY DO
+  a) Use the Bot as it runs on the Discord servers where the authors
+     installed it.
+  b) Read the code if the authors gave you access to it.
+
+2. WHAT IS FORBIDDEN WITHOUT THE AUTHORS' WRITTEN PERMISSION
+  a) Copying, reusing or adapting all or part of the code, texts or images in
+     another bot or piece of software, free or paid.
+  b) Hosting, running or distributing a copy of the Bot, modified or not.
+  c) Using the "REKA" name, logo or visual identity, or suggesting that an
+     unofficial bot comes from the authors.
+  d) Changing the payment links to collect payments in REKA's name.
+  e) Removing or altering copyright notices and this license.
+
+3. THIRD-PARTY COMPONENTS
+The libraries listed in package.json (including discord.js, Apache 2.0
+license) are not covered by this license and remain under their own. Discord
+and Stripe are trademarks of their respective owners. REKA is not affiliated
+with either.
+
+4. NO WARRANTY
+The Bot is provided "as is", without warranty of any kind. To the extent
+permitted by law, the authors are not liable for any damage arising from its
+use.
+
+5. TERMINATION
+Any breach of this license automatically and immediately ends the rights
+granted in section 1. The authors may have any unauthorized copy taken down,
+in particular through a takedown (DMCA) request to the host.
+
+For any permission request: open an issue at
+https://github.com/1337133713377/reka/issues
+
+The French version of this license is the authoritative one.
