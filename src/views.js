@@ -270,6 +270,25 @@ function paymentsView(config, { userId, email, results, missingOffers, logoUrl }
   return { embeds: [embed] };
 }
 
+/** Annonce d'un paiement Stripe réussi, dans le salon des paiements. */
+function paymentAnnouncement(config, { offerName, amount, tax, currency, memberId, name, email, ticketId, dashboardUrl, logoUrl }) {
+  const money = (cents) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency: currency.toUpperCase() }).format(cents / 100);
+  const embed = baseEmbed(config, logoUrl)
+    .setTitle('Paiement reçu')
+    .addFields(
+      { name: 'Offre', value: offerName.slice(0, 1024), inline: true },
+      { name: 'Montant', value: tax > 0 ? `${money(amount)} TTC\ndont TVA ${money(tax)}` : `${money(amount)} TTC`, inline: true },
+      { name: 'Membre', value: memberId ? `<@${memberId}>` : 'Non relié : lien ouvert hors du bot', inline: true },
+      { name: 'Acheteur', value: [name, email].filter(Boolean).join('\n').slice(0, 1024) || 'Non communiqué' },
+    );
+  if (ticketId) embed.addFields({ name: 'Ticket', value: `<#${ticketId}>` });
+
+  const components = dashboardUrl
+    ? [new ActionRowBuilder().addComponents(new ButtonBuilder().setStyle(ButtonStyle.Link).setLabel('Voir dans Stripe').setURL(dashboardUrl))]
+    : [];
+  return { embeds: [embed], components, allowedMentions: { parse: [] } };
+}
+
 /** Premier message d'un ticket. */
 function ticketWelcome(config, { userId, offer, logoUrl }) {
   const embed = baseEmbed(config, logoUrl).setTitle('Ticket ouvert').setDescription(config.tickets.welcome || null);
@@ -415,6 +434,7 @@ module.exports = {
   offerView,
   helpView,
   paymentsView,
+  paymentAnnouncement,
   versionView,
   installView,
   enginesView,

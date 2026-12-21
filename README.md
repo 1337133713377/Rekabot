@@ -4,7 +4,7 @@
 
 # Bot Discord REKA
 
-Panneau des tarifs, panneau des commandes, détail des offres, liens de paiement Stripe et tickets.
+Panneau des tarifs, panneau des commandes, détail des offres, liens de paiement Stripe, annonce des paiements et tickets.
 
 </div>
 
@@ -24,6 +24,8 @@ Le lien de paiement porte l'identifiant Discord de l'acheteur (`client_reference
 Dans le salon des commandes, un second panneau présente les commandes du bot pour les membres, avec des boutons qui donnent la même réponse que la commande, en privé : **Tarifs**, **Le logiciel REKA**, **Version**, **Installation**, **Moteurs d'effets**, **Aide**, **Licence** et **Ouvrir un ticket**. Les noms de commande y sont cliquables. Les commandes de l'équipe n'y figurent pas.
 
 Les boutons restent valables après un redémarrage. Au démarrage, le bot met à jour les panneaux existants au lieu d'en publier de nouveaux.
+
+Dans le salon des paiements, le bot annonce chaque paiement Stripe réussi : l'offre, le montant, le membre Discord qui a payé, son nom et son e-mail, son ticket s'il en a un ouvert, et un bouton **Voir dans Stripe**. Voir [Annonce des paiements](#annonce-des-paiements).
 
 ## 1. Créer le bot sur Discord
 
@@ -52,6 +54,7 @@ Pour copier un identifiant : Discord → Paramètres → Avancés → **Mode dé
 | `guildId` | Ton serveur : les commandes n'y sont enregistrées que là, et la console prévient si le bot n'y est pas. Vide : tous les serveurs du bot. |
 | `pricesChannelId` | Salon des prix. Le panneau des tarifs y est publié ou mis à jour à chaque démarrage. Vide : utilise `/panneau type:Tarifs`. |
 | `commandsChannelId` | Salon des commandes. Le panneau des commandes y est publié ou mis à jour à chaque démarrage. Vide : utilise `/panneau type:Commandes`. |
+| `paymentsChannelId` | Salon où chaque paiement réussi est annoncé. Demande la clé Stripe. Vide : pas d'annonce. |
 | `clientRoleId` | Rôle donné par `/client` (par exemple « Client »). Vide : `/client` n'existe pas. Le bot a alors besoin de **Gérer les rôles**, et son rôle doit être au-dessus du rôle client. |
 | `tickets.enabled` | `true` pour afficher le bouton **Ouvrir un ticket**. |
 | `tickets.categoryId` | Catégorie où créer les tickets. |
@@ -88,7 +91,7 @@ npm run check
 | `/client ajouter membre`, `/client retirer membre` | Équipe | Donne ou retire le rôle client (si `clientRoleId` est rempli) |
 | `/stats [periode]` | Gérer le serveur | Tickets ouverts et ventes Stripe par offre sur 7 jours, 30 jours, 12 mois ou depuis le début |
 | `/annonce [salon] [mention]` | Gérer le serveur | Ouvre un formulaire (titre, message, image) et publie une annonce aux couleurs de REKA |
-| `/diagnostic` | Gérer le serveur | Vérifie les salons des prix et des commandes, les tickets, les rôles et la clé Stripe, et dit quoi corriger |
+| `/diagnostic` | Gérer le serveur | Vérifie les salons des prix, des commandes et des paiements, les tickets, les rôles et la clé Stripe, et dit quoi corriger |
 | `/panneau [type] [salon]` | Gérer le serveur | Publie le panneau des tarifs (par défaut) ou des commandes, ou met à jour celui qui y est déjà |
 
 `/reka`, `/version`, `/installation`, `/moteurs` et `/aide` répondent en privé ; avec l'option `public`, la réponse s'affiche pour tout le salon, pratique pour répondre à quelqu'un.
@@ -99,15 +102,25 @@ Pour qu'une mention de `/annonce` notifie, le bot a besoin de **Mentionner @ever
 
 Les commandes sont enregistrées sur le serveur `guildId` au démarrage. Si elles n'apparaissent pas, regarde la console : un message indique la cause (par exemple un bot invité sans `applications.commands`). Dans Discord, **Ctrl+R** recharge la liste.
 
-### Vérifier les paiements (facultatif)
+### Clé Stripe
 
-`/paiement` n'apparaît que si le bot a une clé Stripe. Elle lit les paiements sans pouvoir rien modifier.
+L'annonce des paiements, `/paiement` et les ventes de `/stats` demandent une clé Stripe. Elle lit les paiements sans pouvoir rien modifier.
 
 1. Dashboard Stripe → **Développeurs** → **Clés API** → **Créer une clé restreinte**.
 2. Donne-lui seulement **Checkout Sessions : lecture** et **Payment Links : lecture**.
 3. Sur bot-hosting.net, onglet **Environment** : variable `STRIPE_SECRET_KEY` avec cette clé (`rk_live_…`), cochée **secret**. Redémarre.
 
 Le bot retrouve un paiement par l'identifiant Discord joint au lien de paiement, ou par l'adresse e-mail donnée dans l'option `email`.
+
+### Annonce des paiements
+
+Avec `paymentsChannelId` et la clé Stripe, le bot relit Stripe toutes les 20 secondes et annonce chaque nouveau paiement réussi dans ce salon. Il n'y a pas de webhook à configurer.
+
+- **Réserve ce salon à l'équipe** : les annonces montrent le nom et l'e-mail des acheteurs. `/diagnostic` prévient si tout le monde le voit.
+- Le bot a besoin dans ce salon de **Voir le salon**, **Envoyer des messages** et **Intégrer des liens**.
+- Au premier démarrage, les paiements déjà faits ne sont pas annoncés.
+- Les paiements annoncés sont notés dans `data/paiements.json` : rien n'est annoncé deux fois, et un paiement fait pendant que le bot est éteint est annoncé au redémarrage. Garde ce dossier quand tu mets à jour les fichiers du bot.
+- **Membre** indique « Non relié » quand l'acheteur a ouvert le lien de paiement ailleurs que sur Discord : retrouve-le par son e-mail.
 
 ## Tickets
 
@@ -121,7 +134,8 @@ config.json       offres, liens, textes, salons
 assets/           logo et bannière
 src/bot.js        connexion et boutons
 src/commands.js   commandes
-src/stripe.js     lecture des paiements Stripe (/paiement, /stats)
+src/stripe.js     lecture des paiements Stripe (/paiement, /stats, annonces)
+src/payments.js   annonce des paiements
 src/release.js    dernière version de REKA (/version)
 src/diagnostic.js vérifications de /diagnostic
 src/views.js      contenu des messages

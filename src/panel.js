@@ -27,9 +27,9 @@ function isPanel(message, kind) {
 }
 
 /** Permissions du bot qui manquent dans ce salon, en clair. */
-function missingPermissions(channel) {
+function missingPermissions(channel, required = REQUIRED) {
   const perms = channel.permissionsFor(channel.client.user);
-  return REQUIRED.filter(([flag]) => !perms?.has(flag)).map(([, label]) => label);
+  return required.filter(([flag]) => !perms?.has(flag)).map(([, label]) => label);
 }
 
 /**

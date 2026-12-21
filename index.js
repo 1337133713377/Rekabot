@@ -37,6 +37,8 @@ function check(config) {
   json(views.statsView(config, { ...context, periodLabel: 'test', openTickets: 0, sales: config.offers.map((offer) => ({ offer, count: 1, total: 1000, currency: 'eur' })) }));
   json(views.statsView(config, { ...context, periodLabel: 'test', openTickets: 0, sales: null }));
   json(views.diagnosticView(config, { ...context, checks: [{ name: 'Test', status: 'ok', detail: 'ok' }] }));
+  json(views.paymentAnnouncement(config, { ...context, offerName: config.offers[0].name, amount: 1200, tax: 200, currency: 'eur', memberId: context.userId, name: 'Nom', email: 'a@b.fr', ticketId: context.userId, dashboardUrl: 'https://dashboard.stripe.com/payments/pi_1' }));
+  json(views.paymentAnnouncement(config, { ...context, offerName: 'Autre', amount: 1000, tax: 0, currency: 'eur', memberId: null, name: null, email: null, ticketId: null, dashboardUrl: null }));
   views.announcementEmbed(config, { ...context, title: 'Titre', message: 'Message', imageUrl: null }).toJSON();
   const commands = buildCommands(config, { stripeEnabled: true });
   commands.forEach((command) => command.toJSON());

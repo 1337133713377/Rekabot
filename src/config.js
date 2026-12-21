@@ -136,6 +136,7 @@ function loadConfig() {
     guildId: checkId(raw.guildId, 'guildId'),
     pricesChannelId: checkId(raw.pricesChannelId, 'pricesChannelId'),
     commandsChannelId: checkId(raw.commandsChannelId, 'commandsChannelId'),
+    paymentsChannelId: checkId(raw.paymentsChannelId, 'paymentsChannelId'),
     clientRoleId: checkId(raw.clientRoleId, 'clientRoleId'),
     brand: {
       name: String(raw.brand?.name || 'REKA'),

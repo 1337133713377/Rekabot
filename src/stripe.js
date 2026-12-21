@@ -1,6 +1,6 @@
 'use strict';
 
-// Lecture seule des paiements Stripe, pour la commande /paiement.
+// Lecture seule des paiements Stripe : /paiement, /stats et l'annonce des paiements.
 // Clé conseillée : une clé restreinte (rk_…) avec « Checkout Sessions : lecture »
 // et « Payment Links : lecture ».
 
@@ -53,6 +53,29 @@ async function offerLinkIds(config, key) {
   }
   linkIdsCache = ids;
   return ids;
+}
+
+/** Offre de config.json vendue par un lien de paiement (plink_…), ou null. */
+async function offerForLink(config, key, linkId) {
+  if (!linkId) return null;
+  const ids = await offerLinkIds(config, key);
+  const offerId = [...ids].find(([, id]) => id === linkId)?.[0];
+  return config.offers.find((offer) => offer.id === offerId) ?? null;
+}
+
+/** Sessions de paiement terminées créées depuis `since` (secondes Unix), de la plus ancienne à la plus récente. */
+async function completedSessions(key, since) {
+  const sessions = [];
+  for await (const session of listAll(key, '/checkout/sessions', { status: 'complete', 'created[gte]': since })) {
+    sessions.push(session);
+  }
+  return sessions.reverse();
+}
+
+/** Articles achetés dans une session, en texte. */
+async function sessionItems(key, sessionId) {
+  const list = await get(key, `/checkout/sessions/${encodeURIComponent(sessionId)}/line_items`, { limit: 10 });
+  return list.data.map((item) => (item.quantity > 1 ? `${item.quantity} x ${item.description}` : item.description)).join(', ');
 }
 
 /**
@@ -123,4 +146,13 @@ function explainStripeError(err) {
   return `Stripe ne répond pas correctement : ${err.message}`;
 }
 
-module.exports = { findPayments, salesStats, checkKey, StripeError, explainStripeError };
+module.exports = {
+  findPayments,
+  salesStats,
+  checkKey,
+  offerForLink,
+  completedSessions,
+  sessionItems,
+  StripeError,
+  explainStripeError,
+};

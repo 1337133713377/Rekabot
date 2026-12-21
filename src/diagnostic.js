@@ -6,6 +6,7 @@ const { ChannelType, PermissionFlagsBits } = require('discord.js');
 const { missingPermissions, isPanel, PANELS } = require('./panel');
 const { ticketOwner } = require('./tickets');
 const { checkKey, explainStripeError, StripeError } = require('./stripe');
+const { paymentsStatus, PAYMENT_PERMISSIONS } = require('./payments');
 
 const TICKET_PERMISSIONS = [
   [PermissionFlagsBits.ViewChannel, 'Voir les salons'],
@@ -93,6 +94,25 @@ async function stripeCheck(config, stripeKey) {
   }
 }
 
+async function paymentsCheck(client, config, stripeKey) {
+  if (!config.paymentsChannelId) return { status: 'off', detail: 'paymentsChannelId est vide : les paiements ne sont pas annoncés.' };
+  if (!stripeKey) return { status: 'error', detail: 'Pas de clé STRIPE_SECRET_KEY : le bot ne peut pas voir les paiements.' };
+  const channel = await client.channels.fetch(config.paymentsChannelId).catch(() => null);
+  if (!channel) return { status: 'error', detail: `Salon ${config.paymentsChannelId} introuvable, ou invisible pour le bot (paymentsChannelId).` };
+  const lacking = missingPermissions(channel, PAYMENT_PERMISSIONS);
+  if (lacking.length) return { status: 'error', detail: `${channel} : permissions manquantes, ${lacking.join(', ')}.` };
+  const { lastCheck, lastError } = paymentsStatus();
+  if (lastError) return { status: 'error', detail: lastError };
+  if (channel.permissionsFor(channel.guild.roles.everyone)?.has(PermissionFlagsBits.ViewChannel)) {
+    return {
+      status: 'warn',
+      detail: `${channel} est visible par tous les membres, et les annonces montrent le nom et l'e-mail des acheteurs : réserve ce salon à l'équipe.`,
+    };
+  }
+  const checked = lastCheck ? `Stripe relu <t:${Math.floor(lastCheck / 1000)}:R>` : 'première lecture de Stripe en cours';
+  return { status: 'ok', detail: `Annonces dans ${channel}, ${checked}.` };
+}
+
 async function runDiagnostic(interaction, config, { stripeKey }) {
   const { client, guild } = interaction;
   const me = guild.members.me ?? (await guild.members.fetchMe());
@@ -105,6 +125,7 @@ async function runDiagnostic(interaction, config, { stripeKey }) {
     { name: 'Équipe', ...staffCheck(guild, config) },
     { name: 'Rôle client', ...clientRoleCheck(guild, me, config) },
     { name: 'Stripe', ...(await stripeCheck(config, stripeKey)) },
+    { name: 'Annonce des paiements', ...(await paymentsCheck(client, config, stripeKey)) },
   ];
 }
 

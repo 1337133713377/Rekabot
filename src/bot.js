@@ -5,6 +5,7 @@ const { ID, LOGO_PATH, offerView, aboutView, licenseView } = require('./views');
 const { publishPanel, PANELS } = require('./panel');
 const { openTicket, askClose, confirmClose } = require('./tickets');
 const { buildCommands, handleCommand, handleModal, panelPayload, infoView } = require('./commands');
+const { startPaymentWatch } = require('./payments');
 const log = require('./log');
 
 // Voir le salon, Envoyer des messages, Gérer les salons, Intégrer des liens,
@@ -144,6 +145,7 @@ async function start(config, { token, stripeKey }) {
     );
     await registerAllCommands(ready, config, commands);
     await syncPanels(ready, config);
+    startPaymentWatch(ready, config, stripeKey, { logoUrl: () => logoUrl(ready) });
     // En dernier : un changement d'avatar limité par Discord ne doit rien bloquer.
     ensureAvatar(ready);
   });
