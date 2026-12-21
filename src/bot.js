@@ -2,9 +2,9 @@
 
 const { ActivityType, Client, Events, GatewayIntentBits, MessageFlags, Options, PermissionFlagsBits } = require('discord.js');
 const { ID, LOGO_PATH, offerView, aboutView, licenseView } = require('./views');
-const { publishPanel } = require('./panel');
+const { publishPanel, PANELS } = require('./panel');
 const { openTicket, askClose, confirmClose } = require('./tickets');
-const { buildCommands, handleCommand, handleModal } = require('./commands');
+const { buildCommands, handleCommand, handleModal, panelPayload, infoView } = require('./commands');
 const log = require('./log');
 
 // Voir le salon, Envoyer des messages, Gérer les salons, Intégrer des liens,
@@ -75,14 +75,21 @@ async function registerAllCommands(client, config, commands) {
   await client.application.commands.set([]).catch(() => {});
 }
 
-async function syncPanel(client, config) {
-  if (!config.pricesChannelId) {
-    log.info('pricesChannelId est vide : utilise /panneau dans le salon des prix.');
-    return;
+/** Publie ou met à jour le panneau des tarifs et celui des commandes dans leurs salons. */
+async function syncPanels(client, config) {
+  for (const [kind, { label, choice, setting }] of Object.entries(PANELS)) {
+    if (!config[setting]) {
+      log.info(`${setting} est vide : utilise /panneau type:${choice} pour publier le panneau ${label}.`);
+      continue;
+    }
+    try {
+      const channel = await client.channels.fetch(config[setting]);
+      const { updated } = await publishPanel(channel, kind, panelPayload(kind, config, channel.guild));
+      log.info(`Panneau ${label} ${updated ? 'mis à jour' : 'publié'} dans #${channel.name}.`);
+    } catch (err) {
+      log.error(`Panneau ${label} non publié (${setting}) : ${err.message}`);
+    }
   }
-  const channel = await client.channels.fetch(config.pricesChannelId);
-  const { updated } = await publishPanel(channel, config);
-  log.info(`Panneau ${updated ? 'mis à jour' : 'publié'} dans #${channel.name}.`);
 }
 
 async function handleButton(interaction, config) {
@@ -91,6 +98,15 @@ async function handleButton(interaction, config) {
   const ephemeral = { flags: MessageFlags.Ephemeral };
   const findOffer = (id) => config.offers.find((offer) => offer.id === id);
 
+  if (kind === 'view') {
+    if (action === 'version') {
+      await interaction.deferReply(ephemeral);
+      return interaction.editReply(await infoView('version', config, context));
+    }
+    const view = await infoView(action, config, context);
+    if (!view) return interaction.reply({ ...ephemeral, content: "Cette réponse n'est plus disponible." });
+    return interaction.reply({ ...ephemeral, ...view });
+  }
   if (kind === 'offer') {
     const offer = findOffer(action);
     if (!offer) return interaction.reply({ ...ephemeral, content: "Cette offre n'est plus disponible." });
@@ -127,11 +143,7 @@ async function start(config, { token, stripeKey }) {
         `&scope=bot%20applications.commands&permissions=${invitePermissions(config)}`,
     );
     await registerAllCommands(ready, config, commands);
-    try {
-      await syncPanel(ready, config);
-    } catch (err) {
-      log.error(`Panneau non publié : ${err.message}`);
-    }
+    await syncPanels(ready, config);
     // En dernier : un changement d'avatar limité par Discord ne doit rien bloquer.
     ensureAvatar(ready);
   });

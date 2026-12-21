@@ -4,7 +4,7 @@
 
 # Bot Discord REKA
 
-Panneau des tarifs, détail des offres, liens de paiement Stripe et tickets.
+Panneau des tarifs, panneau des commandes, détail des offres, liens de paiement Stripe et tickets.
 
 </div>
 
@@ -21,7 +21,9 @@ Dans le salon des prix, le bot publie un panneau : la bannière REKA, la liste d
 
 Le lien de paiement porte l'identifiant Discord de l'acheteur (`client_reference_id`) : dans le Dashboard Stripe, chaque paiement indique qui l'a fait sur Discord.
 
-Les boutons restent valables après un redémarrage. Au démarrage, le bot met à jour le panneau existant au lieu d'en publier un nouveau.
+Dans le salon des commandes, un second panneau présente les commandes du bot pour les membres, avec des boutons qui donnent la même réponse que la commande, en privé : **Tarifs**, **Le logiciel REKA**, **Version**, **Installation**, **Moteurs d'effets**, **Aide**, **Licence** et **Ouvrir un ticket**. Les noms de commande y sont cliquables. Les commandes de l'équipe n'y figurent pas.
+
+Les boutons restent valables après un redémarrage. Au démarrage, le bot met à jour les panneaux existants au lieu d'en publier de nouveaux.
 
 ## 1. Créer le bot sur Discord
 
@@ -47,17 +49,19 @@ Pour copier un identifiant : Discord → Paramètres → Avancés → **Mode dé
 
 | Clé | Rôle |
 |---|---|
-| `guildId` | Ton serveur : `/panneau` n'y est enregistrée que là, et la console prévient si le bot n'y est pas. Vide : tous les serveurs du bot. |
-| `pricesChannelId` | Salon des prix. Le panneau y est publié ou mis à jour à chaque démarrage. Vide : utilise `/panneau`. |
+| `guildId` | Ton serveur : les commandes n'y sont enregistrées que là, et la console prévient si le bot n'y est pas. Vide : tous les serveurs du bot. |
+| `pricesChannelId` | Salon des prix. Le panneau des tarifs y est publié ou mis à jour à chaque démarrage. Vide : utilise `/panneau type:Tarifs`. |
+| `commandsChannelId` | Salon des commandes. Le panneau des commandes y est publié ou mis à jour à chaque démarrage. Vide : utilise `/panneau type:Commandes`. |
 | `clientRoleId` | Rôle donné par `/client` (par exemple « Client »). Vide : `/client` n'existe pas. Le bot a alors besoin de **Gérer les rôles**, et son rôle doit être au-dessus du rôle client. |
 | `tickets.enabled` | `true` pour afficher le bouton **Ouvrir un ticket**. |
 | `tickets.categoryId` | Catégorie où créer les tickets. |
 | `tickets.staffRoleIds` | Rôles de l'équipe qui voient les tickets, par exemple `["123456789012345678"]`. |
 | `offers` | Les offres : nom, prix, prix barré (`regularPrice`), textes, lien Stripe (`paymentUrl`). |
 | `pricing.attachDiscordId` | `false` pour ne pas joindre l'identifiant Discord au paiement. |
+| `commandsPanel` | Titre et texte du panneau des commandes. |
 | `brand.color` | Couleur des encadrés. |
 
-Les textes peuvent s'écrire sur une ligne, ou en liste de lignes. Après une modification, redémarre le bot : le panneau se met à jour tout seul.
+Les textes peuvent s'écrire sur une ligne, ou en liste de lignes. Après une modification, redémarre le bot : les panneaux se mettent à jour tout seuls.
 
 Pour vérifier la configuration sans te connecter à Discord :
 
@@ -84,8 +88,8 @@ npm run check
 | `/client ajouter membre`, `/client retirer membre` | Équipe | Donne ou retire le rôle client (si `clientRoleId` est rempli) |
 | `/stats [periode]` | Gérer le serveur | Tickets ouverts et ventes Stripe par offre sur 7 jours, 30 jours, 12 mois ou depuis le début |
 | `/annonce [salon] [mention]` | Gérer le serveur | Ouvre un formulaire (titre, message, image) et publie une annonce aux couleurs de REKA |
-| `/diagnostic` | Gérer le serveur | Vérifie le salon des prix, les tickets, les rôles et la clé Stripe, et dit quoi corriger |
-| `/panneau [salon]` | Gérer le serveur | Publie le panneau, ou met à jour celui qui y est déjà |
+| `/diagnostic` | Gérer le serveur | Vérifie les salons des prix et des commandes, les tickets, les rôles et la clé Stripe, et dit quoi corriger |
+| `/panneau [type] [salon]` | Gérer le serveur | Publie le panneau des tarifs (par défaut) ou des commandes, ou met à jour celui qui y est déjà |
 
 `/reka`, `/version`, `/installation`, `/moteurs` et `/aide` répondent en privé ; avec l'option `public`, la réponse s'affiche pour tout le salon, pratique pour répondre à quelqu'un.
 
@@ -121,7 +125,7 @@ src/stripe.js     lecture des paiements Stripe (/paiement, /stats)
 src/release.js    dernière version de REKA (/version)
 src/diagnostic.js vérifications de /diagnostic
 src/views.js      contenu des messages
-src/panel.js      publication du panneau
+src/panel.js      publication des panneaux
 src/tickets.js    tickets
 src/config.js     lecture et vérification de config.json
 ```

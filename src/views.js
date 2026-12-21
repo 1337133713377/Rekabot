@@ -21,6 +21,7 @@ const ID = {
   offer: (offerId) => `reka:offer:${offerId}`,
   about: 'reka:about',
   license: 'reka:license',
+  view: (name) => `reka:view:${name}`,
   ticketOpen: (offerId) => (offerId ? `reka:ticket:open:${offerId}` : 'reka:ticket:open'),
   ticketClose: 'reka:ticket:close',
   ticketConfirm: 'reka:ticket:confirm',
@@ -106,11 +107,43 @@ function panelMessage(config) {
   return {
     embeds: [banner, pricesEmbed(config, `attachment://${LOGO_FILE}`)],
     components: pricesButtons(config),
-    files: [
-      new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE }),
-      new AttachmentBuilder(LOGO_PATH, { name: LOGO_FILE }),
-    ],
+    files: bannerAndLogo(),
   };
+}
+
+function bannerAndLogo() {
+  return [new AttachmentBuilder(BANNER_PATH, { name: BANNER_FILE }), new AttachmentBuilder(LOGO_PATH, { name: LOGO_FILE })];
+}
+
+/**
+ * Le panneau du salon des commandes : bannière, commandes des membres par thème, et boutons.
+ * directory : [{ name, lines: [{ mention, description }] }], préparé par commands.js.
+ */
+function commandsPanelMessage(config, directory) {
+  const banner = new EmbedBuilder().setColor(config.brand.color).setImage(`attachment://${BANNER_FILE}`);
+  const main = baseEmbed(config, `attachment://${LOGO_FILE}`)
+    .setTitle(config.commandsPanel.title || 'Commandes')
+    .setDescription(config.commandsPanel.description || null)
+    .addFields(
+      directory
+        .filter((group) => group.lines.length)
+        .map((group) => ({ name: group.name, value: group.lines.map((line) => `${line.mention} · ${line.description}`).join('\n') })),
+    );
+
+  const view = (name, label) => new ButtonBuilder().setCustomId(ID.view(name)).setLabel(label).setStyle(ButtonStyle.Secondary);
+  const first = [
+    view('tarifs', 'Tarifs'),
+    new ButtonBuilder().setCustomId(ID.about).setLabel('Le logiciel REKA').setStyle(ButtonStyle.Secondary),
+    config.links.versionInfo ? view('version', 'Version') : null,
+    config.install.steps.length ? view('installation', 'Installation') : null,
+    config.engines.list.length ? view('moteurs', "Moteurs d'effets") : null,
+  ];
+  const second = [
+    config.help.length ? view('aide', 'Aide') : null,
+    new ButtonBuilder().setCustomId(ID.license).setLabel('Licence').setStyle(ButtonStyle.Secondary),
+    ticketButton(config),
+  ];
+  return { embeds: [banner, main], components: [...rowsOf(first), ...rowsOf(second)], files: bannerAndLogo() };
 }
 
 /** Les tarifs en réponse à /tarifs, avec les mêmes boutons que le panneau. */
@@ -377,6 +410,7 @@ module.exports = {
   LOGO_PATH,
   formatPrice,
   panelMessage,
+  commandsPanelMessage,
   pricesView,
   offerView,
   helpView,

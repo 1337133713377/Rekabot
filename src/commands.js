@@ -10,7 +10,7 @@ const {
   TextInputBuilder,
   TextInputStyle,
 } = require('discord.js');
-const { POSTABLE, publishPanel, missingPermissions } = require('./panel');
+const { POSTABLE, PANELS, publishPanel, missingPermissions } = require('./panel');
 const views = require('./views');
 const tickets = require('./tickets');
 const { findPayments, salesStats, explainStripeError, StripeError } = require('./stripe');
@@ -145,7 +145,13 @@ function buildCommands(config, { stripeEnabled }) {
       .addRoleOption((option) => option.setName('mention').setDescription('Rôle à mentionner (facultatif)'))
       .setDefaultMemberPermissions(ADMIN),
     command('diagnostic', 'Admin : vérifie la configuration du bot sur ce serveur.').setDefaultMemberPermissions(ADMIN),
-    command('panneau', 'Admin : publie ou met à jour le panneau des tarifs REKA.')
+    command('panneau', 'Admin : publie ou met à jour un panneau (tarifs ou commandes).')
+      .addStringOption((option) =>
+        option
+          .setName('type')
+          .setDescription('Panneau à publier (par défaut : tarifs)')
+          .addChoices({ name: 'Tarifs', value: 'prix' }, { name: 'Commandes', value: 'commandes' }),
+      )
       .addChannelOption((option) =>
         option
           .setName('salon')
@@ -156,6 +162,68 @@ function buildCommands(config, { stripeEnabled }) {
   );
 
   return list;
+}
+
+/* ------------------------------------------------------------ panneaux */
+
+// Commandes des membres affichées sur le panneau des commandes, par thème.
+const DIRECTORY = [
+  { name: 'Découvrir REKA', commands: ['reka', 'version', 'installation', 'moteurs'] },
+  { name: 'Tarifs et aide', commands: ['tarifs', 'aide'] },
+  { name: 'Tickets', commands: ['ticket ouvrir', 'ticket fermer'] },
+];
+const DIRECTORY_TEXT = { 'ticket fermer': 'Ferme ton ticket, depuis son salon.' };
+
+/**
+ * Les groupes de commandes du panneau. Une commande enregistrée sur le serveur
+ * s'affiche en mention cliquable ; sinon, en texte.
+ */
+function commandsDirectory(config, guild) {
+  const built = new Map(buildCommands(config, { stripeEnabled: false }).map((command) => [command.name, command.toJSON()]));
+  return DIRECTORY.map((group) => ({
+    name: group.name,
+    lines: group.commands
+      .map((full) => {
+        const [name, sub] = full.split(' ');
+        const data = built.get(name);
+        if (!data) return null;
+        const description = DIRECTORY_TEXT[full] ?? (sub ? data.options?.find((o) => o.name === sub)?.description : data.description);
+        if (!description) return null;
+        const id = guild?.commands.cache.find((registered) => registered.name === name)?.id;
+        return { mention: id ? `</${full}:${id}>` : `\`/${full}\``, description };
+      })
+      .filter(Boolean),
+  }));
+}
+
+/** Contenu d'un panneau : « prix » (tarifs) ou « commandes ». */
+function panelPayload(kind, config, guild) {
+  return kind === 'commandes' ? views.commandsPanelMessage(config, commandsDirectory(config, guild)) : views.panelMessage(config);
+}
+
+/** Réponses d'information partagées par les commandes et les boutons du panneau des commandes. */
+async function infoView(name, config, context) {
+  switch (name) {
+    case 'tarifs':
+      return views.pricesView(config, context);
+    case 'version': {
+      let info = null;
+      try {
+        info = await latestVersion(config.links.versionInfo);
+      } catch (err) {
+        log.warn(`Version de REKA illisible : ${err.message}`);
+      }
+      return views.versionView(config, { info, logoUrl: context.logoUrl });
+    }
+    case 'installation':
+      return views.installView(config, context);
+    case 'moteurs':
+      return views.enginesView(config, context);
+    case 'aide':
+      return views.helpView(config, { logoUrl: context.logoUrl });
+    default:
+      return null;
+  }
 }
 
 /* ------------------------------------------------------------------ outils */
@@ -276,20 +344,12 @@ async function handleCommand(interaction, config, context) {
     case 'version': {
       const visible = interaction.options.getBoolean('public') ?? false;
       await interaction.deferReply(visible ? {} : EPHEMERAL);
-      let info = null;
-      try {
-        info = await latestVersion(config.links.versionInfo);
-      } catch (err) {
-        log.warn(`Version de REKA illisible : ${err.message}`);
-      }
-      return interaction.editReply(views.versionView(config, { info, logoUrl: context.logoUrl }));
+      return interaction.editReply(await infoView('version', config, context));
     }
 
     case 'installation':
-      return replyView(interaction, views.installView(config, context));
-
     case 'moteurs':
-      return replyView(interaction, views.enginesView(config, context));
+      return replyView(interaction, await infoView(interaction.commandName, config, context));
 
     case 'aide':
       return replyView(interaction, views.helpView(config, { topicId: interaction.options.getString('sujet'), logoUrl: context.logoUrl }));
@@ -402,10 +462,11 @@ async function handleCommand(interaction, config, context) {
 
     case 'panneau': {
       if (!(await adminOnly(interaction))) return undefined;
+      const kind = interaction.options.getString('type') ?? 'prix';
       const channel = interaction.options.getChannel('salon') ?? interaction.channel;
       await interaction.deferReply(EPHEMERAL);
-      const { message, updated } = await publishPanel(channel, config);
-      return interaction.editReply(`Panneau ${updated ? 'mis à jour' : 'publié'} : ${message.url}`);
+      const { message, updated } = await publishPanel(channel, kind, panelPayload(kind, config, interaction.guild));
+      return interaction.editReply(`Panneau ${PANELS[kind].label} ${updated ? 'mis à jour' : 'publié'} : ${message.url}`);
     }
 
     default:
@@ -413,4 +474,4 @@ async function handleCommand(interaction, config, context) {
   }
 }
 
-module.exports = { buildCommands, handleCommand, handleModal };
+module.exports = { buildCommands, handleCommand, handleModal, panelPayload, commandsDirectory, infoView };

@@ -9,7 +9,7 @@ const log = require('./src/log');
 function check(config) {
   // Construit chaque message et chaque commande pour vérifier la config sans se connecter à Discord.
   const views = require('./src/views');
-  const { buildCommands } = require('./src/commands');
+  const { buildCommands, commandsDirectory, infoView } = require('./src/commands');
   const context = { userId: '100000000000000000', logoUrl: 'https://cdn.discordapp.com/embed/avatars/0.png' };
   const json = (payload) => {
     payload.embeds.forEach((embed) => embed.toJSON());
@@ -17,6 +17,7 @@ function check(config) {
   };
 
   json(views.panelMessage(config));
+  json(views.commandsPanelMessage(config, commandsDirectory(config, null)));
   json(views.pricesView(config, context));
   for (const offer of config.offers) {
     json(views.offerView(offer, config, context));

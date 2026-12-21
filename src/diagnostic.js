@@ -3,7 +3,7 @@
 // /diagnostic : vérifie sur le serveur ce que la config demande au bot.
 
 const { ChannelType, PermissionFlagsBits } = require('discord.js');
-const { missingPermissions, isPanel } = require('./panel');
+const { missingPermissions, isPanel, PANELS } = require('./panel');
 const { ticketOwner } = require('./tickets');
 const { checkKey, explainStripeError, StripeError } = require('./stripe');
 
@@ -20,19 +20,21 @@ function missing(permissions, list) {
   return list.filter(([flag]) => !permissions?.has(flag)).map(([, label]) => label);
 }
 
-async function pricesCheck(client, config) {
-  if (!config.pricesChannelId) {
-    return { status: 'off', detail: 'pricesChannelId est vide : le panneau se publie avec /panneau.' };
+async function panelCheck(client, config, kind) {
+  const { setting, choice } = PANELS[kind];
+  const channelId = config[setting];
+  if (!channelId) {
+    return { status: 'off', detail: `${setting} est vide : le panneau se publie avec /panneau type:${choice}.` };
   }
-  const channel = await client.channels.fetch(config.pricesChannelId).catch(() => null);
-  if (!channel) return { status: 'error', detail: `Salon ${config.pricesChannelId} introuvable, ou invisible pour le bot.` };
+  const channel = await client.channels.fetch(channelId).catch(() => null);
+  if (!channel) return { status: 'error', detail: `Salon ${channelId} introuvable, ou invisible pour le bot (${setting}).` };
   const lacking = missingPermissions(channel);
   if (lacking.length) return { status: 'error', detail: `${channel} : permissions manquantes, ${lacking.join(', ')}.` };
   const recent = await channel.messages.fetch({ limit: 50 }).catch(() => null);
-  const panel = recent?.find(isPanel);
+  const panel = recent?.find((message) => isPanel(message, kind));
   return panel
     ? { status: 'ok', detail: `Panneau en place dans ${channel}.` }
-    : { status: 'warn', detail: `Aucun panneau dans ${channel} : redémarre le bot ou lance /panneau.` };
+    : { status: 'warn', detail: `Aucun panneau dans ${channel} : redémarre le bot ou lance /panneau type:${choice}.` };
 }
 
 function ticketsCheck(guild, me, config) {
@@ -97,7 +99,8 @@ async function runDiagnostic(interaction, config, { stripeKey }) {
   const since = Math.floor(client.readyTimestamp / 1000);
   return [
     { name: 'Connexion', status: 'ok', detail: `Latence ${client.ws.ping} ms, en ligne depuis <t:${since}:R>.` },
-    { name: 'Salon des prix', ...(await pricesCheck(client, config)) },
+    { name: 'Salon des prix', ...(await panelCheck(client, config, 'prix')) },
+    { name: 'Salon des commandes', ...(await panelCheck(client, config, 'commandes')) },
     { name: 'Tickets', ...ticketsCheck(guild, me, config) },
     { name: 'Équipe', ...staffCheck(guild, config) },
     { name: 'Rôle client', ...clientRoleCheck(guild, me, config) },

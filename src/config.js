@@ -135,6 +135,7 @@ function loadConfig() {
   return {
     guildId: checkId(raw.guildId, 'guildId'),
     pricesChannelId: checkId(raw.pricesChannelId, 'pricesChannelId'),
+    commandsChannelId: checkId(raw.commandsChannelId, 'commandsChannelId'),
     clientRoleId: checkId(raw.clientRoleId, 'clientRoleId'),
     brand: {
       name: String(raw.brand?.name || 'REKA'),
@@ -152,6 +153,10 @@ function loadConfig() {
       title: text(raw.panel?.title),
       description: text(raw.panel?.description),
       paymentNote: text(raw.panel?.paymentNote),
+    },
+    commandsPanel: {
+      title: text(raw.commandsPanel?.title),
+      description: text(raw.commandsPanel?.description),
     },
     offers,
     afterPayment: text(raw.afterPayment),

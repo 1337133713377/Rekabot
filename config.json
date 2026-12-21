@@ -1,6 +1,7 @@
 {
   "guildId": "1583944285219332098",
   "pricesChannelId": "1583957370839769340",
+  "commandsChannelId": "1584657617069015160",
   "clientRoleId": "",
 
   "brand": {
@@ -42,6 +43,14 @@
     "paymentNote": [
       "Paiement sécurisé sur Stripe. Une facture est établie pour chaque achat.",
       "Prix hors taxes : la TVA de ton pays s'ajoute au moment du paiement."
+    ]
+  },
+
+  "commandsPanel": {
+    "title": "Commandes",
+    "description": [
+      "Tape / dans n'importe quel salon pour utiliser une commande, ou clique sur un bouton ci-dessous.",
+      "Les réponses ne sont visibles que par toi."
     ]
   },
 
