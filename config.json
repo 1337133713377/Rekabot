@@ -29,7 +29,7 @@
     "description": [
       "REKA est une console de mixage complète pour Windows 10 et 11 : Voicemeeter pour le son, tes plugins VST pour les effets, une seule fenêtre pour tout piloter.",
       "",
-      "Le logiciel est gratuit. Les traitements sont en option, en paiement unique.",
+      "Le logiciel est gratuit. Les traitements sont en option : réglés sur mesure par l'équipe, en paiement unique.",
       "",
       "Choisis une offre ci-dessous pour voir son détail et son lien de paiement."
     ],
@@ -44,8 +44,8 @@
       "id": "micro",
       "name": "Traitement Micro",
       "price": 10,
-      "summary": "Pour ta voix au micro",
-      "description": "Le traitement de ta voix au micro, en option de REKA.",
+      "summary": "Sur mesure",
+      "description": "Un traitement de ta voix réglé sur mesure : l'équipe le prépare pour ton micro et ta voix.",
       "includes": [],
       "paymentUrl": "https://buy.stripe.com/00wbJ2eyq2qYdI5dD76Vq00"
     },
@@ -53,8 +53,8 @@
       "id": "diffusion",
       "name": "Traitement Diffusion",
       "price": 10,
-      "summary": "Pour le son de ta diffusion",
-      "description": "Le traitement du son de ta diffusion en direct, en option de REKA.",
+      "summary": "Sur mesure",
+      "description": "Un traitement du son de ta diffusion réglé sur mesure : l'équipe le prépare pour ton matériel et ta configuration de stream.",
       "includes": [],
       "paymentUrl": "https://buy.stripe.com/7sY8wQ75Yd5C33r2Yt6Vq01"
     },
@@ -64,15 +64,16 @@
       "price": 15,
       "regularPrice": 20,
       "summary": "Les deux traitements",
-      "description": "Les deux traitements, Micro et Diffusion, pour 5 € de moins.",
+      "description": "Les deux traitements sur mesure, Micro et Diffusion, pour 5 € de moins.",
       "includes": ["Traitement Micro", "Traitement Diffusion"],
       "paymentUrl": "https://buy.stripe.com/eVq3cw1LEd5C8nLeHb6Vq02"
     }
   ],
 
   "afterPayment": [
-    "Garde ton reçu Stripe : il permet de retrouver ta commande.",
-    "Pour toute question sur ta commande, contacte l'équipe en indiquant l'adresse e-mail utilisée au paiement."
+    "1. Ouvre un ticket et indique l'adresse e-mail utilisée au paiement.",
+    "2. Décris ton matériel et ta configuration : micro, carte son, logiciel de stream.",
+    "3. L'équipe prépare ton traitement sur mesure avec toi, dans le ticket."
   ],
 
   "about": {
@@ -127,8 +128,8 @@
     "categoryId": "",
     "staffRoleIds": [],
     "welcome": [
-      "Explique ta demande dans ce salon : question avant achat, commande ou autre.",
-      "Si ta demande concerne une commande, indique l'adresse e-mail utilisée au paiement.",
+      "Explique ta demande dans ce salon : question avant achat, traitement sur mesure ou autre.",
+      "Si tu as acheté un traitement, indique l'adresse e-mail utilisée au paiement et décris ton matériel.",
       "L'équipe te répond ici."
     ]
   }

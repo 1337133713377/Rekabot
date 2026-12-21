@@ -130,7 +130,7 @@ function offerView(offer, config, { userId, logoUrl }) {
   if (config.pricing.attachDiscordId) {
     after.push('Ton identifiant Discord est joint au paiement pour retrouver ta commande plus facilement.');
   }
-  embed.addFields({ name: 'Après le paiement', value: after.filter(Boolean).join('\n') });
+  embed.addFields({ name: 'Après le paiement', value: after.filter(Boolean).join('\n\n') });
   if (config.pricing.taxNote) embed.addFields({ name: 'Taxes', value: config.pricing.taxNote });
 
   const buttons = [
@@ -138,7 +138,7 @@ function offerView(offer, config, { userId, logoUrl }) {
       .setStyle(ButtonStyle.Link)
       .setURL(paymentLink(offer, config, userId))
       .setLabel(`Payer ${formatPrice(offer.price, config)}`),
-    ticketButton(config, offer.id, 'Poser une question', ButtonStyle.Secondary),
+    ticketButton(config, offer.id, 'Ouvrir un ticket', ButtonStyle.Secondary),
   ];
 
   return { embeds: [embed], components: rowsOf(buttons) };
