@@ -4,6 +4,7 @@
 // © 2026 Regrettable et Zerka. Tous droits réservés. Voir LICENSE.
 
 const { loadConfig, loadEnvFile, ConfigError } = require('./src/config');
+const { cleanKey, keyProblem, describeKey } = require('./src/stripe');
 const log = require('./src/log');
 
 function check(config) {
@@ -57,7 +58,14 @@ function main() {
     log.error('DISCORD_TOKEN est vide. Sur bot-hosting.net : onglet Environment, variable DISCORD_TOKEN (secrète).');
     process.exit(1);
   }
-  const stripeKey = process.env.STRIPE_SECRET_KEY?.trim() || undefined;
+  const stripeKey = cleanKey(process.env.STRIPE_SECRET_KEY);
+  if (stripeKey) {
+    // Début et fin seulement : de quoi comparer avec la clé affichée dans Stripe.
+    log.info(`Clé Stripe lue : ${describeKey(stripeKey)}.`);
+    const problem = keyProblem(stripeKey);
+    if (problem) log.error(`STRIPE_SECRET_KEY n'est pas utilisable : ${problem}`);
+    else if (stripeKey.includes('_test_')) log.warn('STRIPE_SECRET_KEY est une clé de test : elle ne voit pas les vrais paiements. Prends une clé live (rk_live_…).');
+  }
   require('./src/bot')
     .start(config, { token, stripeKey })
     .catch((err) => {

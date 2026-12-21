@@ -107,8 +107,9 @@ Les commandes sont enregistrées sur le serveur `guildId` au démarrage. Si elle
 L'annonce des paiements, `/paiement` et les ventes de `/stats` demandent une clé Stripe. Elle lit les paiements sans pouvoir rien modifier.
 
 1. Dashboard Stripe → **Développeurs** → **Clés API** → **Créer une clé restreinte**.
-2. Donne-lui seulement **Checkout Sessions : lecture** et **Payment Links : lecture**.
-3. Sur bot-hosting.net, onglet **Environment** : variable `STRIPE_SECRET_KEY` avec cette clé (`rk_live_…`), cochée **secret**. Redémarre.
+2. Donne-lui seulement **Checkout Sessions : lecture** et **Payment Links : lecture**. Laisse vides les limites d'**adresses IP** et d'**ASN** (Autonomous system numbers) : bot-hosting.net n'y figurerait pas, et Stripe refuserait la clé.
+3. Sur bot-hosting.net, onglet **Environment** : variable `STRIPE_SECRET_KEY` avec cette clé (`rk_live_…`), cochée **secret**. Colle la clé seule, sans guillemets. Redémarre.
+4. La console affiche `Clé Stripe lue : rk_live_…abcd, 107 caractères` : les 4 derniers caractères doivent être ceux de la clé dans Stripe. Si Stripe la refuse, la console et `/diagnostic` disent pourquoi.
 
 Le bot retrouve un paiement par l'identifiant Discord joint au lien de paiement, ou par l'adresse e-mail donnée dans l'option `email`.
 

@@ -7,11 +7,43 @@
 const API = 'https://api.stripe.com/v1';
 const MAX_PAGES = 10; // 1000 paiements par offre au maximum
 
+const KEY_FORMAT = /^(sk|rk)_(live|test)_[A-Za-z0-9]+$/;
+
 class StripeError extends Error {
-  constructor(message, status) {
+  constructor(message, status, key) {
     super(message);
     this.status = status;
+    // Seulement le début et la fin de la clé, jamais la clé entière.
+    this.keyHint = key ? describeKey(key) : null;
+    this.keyProblem = key ? keyProblem(key) : null;
   }
+}
+
+/** Nettoie la valeur de STRIPE_SECRET_KEY : espaces, retours à la ligne, guillemets, « Bearer », nom de la variable. */
+function cleanKey(raw) {
+  if (!raw) return undefined;
+  const key = raw
+    .trim()
+    .replace(/^STRIPE_SECRET_KEY\s*[=:]\s*/i, '')
+    .replace(/^Bearer\s+/i, '')
+    .replace(/^(['"`])([\s\S]*)\1$/, '$2')
+    .replace(/\s+/g, '');
+  return key || undefined;
+}
+
+/** Erreur visible dans la clé elle-même, avant même de l'envoyer à Stripe ; null si elle a la bonne forme. */
+function keyProblem(key) {
+  if (key.startsWith('pk_')) return "c'est la clé publiable (pk_…). Il faut une clé restreinte (rk_live_…).";
+  if (key.startsWith('whsec_')) return "c'est un secret de webhook (whsec_…). Il faut une clé restreinte (rk_live_…).";
+  if (key.includes('…') || key.includes('...')) return 'elle est coupée (elle contient « … ») : copie-la en entier.';
+  if (!KEY_FORMAT.test(key)) return 'elle doit commencer par rk_live_ et ne contenir que des lettres et des chiffres.';
+  return null;
+}
+
+/** « rk_live_…abcd, 107 caractères » : de quoi comparer avec le Dashboard sans montrer la clé. */
+function describeKey(key) {
+  if (key.length < 24) return `${key.length} caractères`;
+  return `${key.slice(0, 8)}…${key.slice(-4)}, ${key.length} caractères`;
 }
 
 let linkIdsCache = null;
@@ -23,7 +55,7 @@ async function get(key, path, params = {}) {
   }
   const response = await fetch(url, { headers: { Authorization: `Bearer ${key}` } });
   const body = await response.json().catch(() => ({}));
-  if (!response.ok) throw new StripeError(body.error?.message || `HTTP ${response.status}`, response.status);
+  if (!response.ok) throw new StripeError(body.error?.message || `HTTP ${response.status}`, response.status, key);
   return body;
 }
 
@@ -139,9 +171,20 @@ async function checkKey(config, key) {
 }
 
 function explainStripeError(err) {
-  if (err.status === 401) return 'La clé Stripe (STRIPE_SECRET_KEY) est invalide.';
+  if (err.status === 401) {
+    const hint = err.keyHint ? ` (${err.keyHint})` : '';
+    if (err.keyProblem) return `Stripe refuse la clé STRIPE_SECRET_KEY${hint} : ${err.keyProblem}`;
+    return (
+      `Stripe refuse la clé STRIPE_SECRET_KEY${hint} : elle est mal copiée, supprimée ou renouvelée, ` +
+      "ou limitée à des adresses IP ou des ASN qui ne sont pas ceux de l'hébergeur. " +
+      'Copie-la de nouveau depuis Stripe (Développeurs, Clés API), en entier et sans guillemets, sans limite d\'IP ni d\'ASN.'
+    );
+  }
   if (err.status === 403) {
-    return 'La clé Stripe ne peut pas lire les paiements : donne-lui « Checkout Sessions : lecture » et « Payment Links : lecture ».';
+    return (
+      'La clé Stripe ne peut pas lire les paiements : donne-lui « Checkout Sessions : lecture » et « Payment Links : lecture », ' +
+      "sans limite d'adresses IP ni d'ASN."
+    );
   }
   return `Stripe ne répond pas correctement : ${err.message}`;
 }
@@ -155,4 +198,7 @@ module.exports = {
   sessionItems,
   StripeError,
   explainStripeError,
+  cleanKey,
+  keyProblem,
+  describeKey,
 };
