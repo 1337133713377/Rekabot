@@ -262,6 +262,116 @@ function ticketConfirmView() {
   };
 }
 
+/** Dernière version de REKA, lue dans le version.json publié avec chaque build. */
+function versionView(config, { info, logoUrl }) {
+  const { links } = config;
+  const embed = baseEmbed(config, logoUrl);
+  const download = typeof info?.url === 'string' && info.url.startsWith('https://github.com/') ? info.url : links.download;
+
+  if (!info) {
+    embed.setTitle('Version de REKA').setDescription("Impossible de lire la dernière version pour le moment. Le lien de téléchargement donne toujours la plus récente.");
+  } else {
+    const published = Date.parse(info.published);
+    embed
+      .setTitle(`REKA ${info.version}`)
+      .setDescription('REKA se met à jour toute seule : quand une version est prête, une pastille « Mise à jour » apparaît dans le Master.')
+      .addFields({ name: 'Version', value: `${info.version}${info.build ? ` (build ${info.build})` : ''}`, inline: true });
+    if (!Number.isNaN(published)) embed.addFields({ name: 'Publiée', value: `<t:${Math.floor(published / 1000)}:D>`, inline: true });
+    if (Number.isFinite(info.size)) {
+      const size = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(info.size / 1048576);
+      embed.addFields({ name: 'Taille', value: `${size} Mo`, inline: true });
+    }
+    if (/^[0-9a-f]{64}$/i.test(info.sha256 ?? '')) {
+      embed.addFields({ name: 'Empreinte SHA-256 de REKA.exe', value: `\`${info.sha256}\`` });
+    }
+  }
+
+  const buttons = [new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(download).setLabel('Télécharger REKA.exe')];
+  if (links.changelog) buttons.push(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(links.changelog).setLabel('Nouveautés'));
+  return { embeds: [embed], components: rowsOf(buttons) };
+}
+
+/** Installation de REKA, en étapes. */
+function installView(config, { logoUrl }) {
+  const { install, links } = config;
+  const embed = baseEmbed(config, logoUrl)
+    .setTitle('Installer REKA')
+    .addFields(install.steps.map((step, index) => ({ name: `${index + 1}. ${step.title}`, value: step.text })));
+  if (install.notes.length) embed.addFields({ name: 'Bon à savoir', value: bulletList(install.notes) });
+
+  const buttons = [new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(links.download).setLabel('Télécharger REKA.exe')];
+  for (const [key, label] of [['voicemeeterPotato', 'Voicemeeter Potato'], ['voicemeeterBanana', 'Voicemeeter Banana'], ['reaper', 'REAPER']]) {
+    if (links[key]) buttons.push(new ButtonBuilder().setStyle(ButtonStyle.Link).setURL(links[key]).setLabel(label));
+  }
+  return { embeds: [embed], components: rowsOf(buttons) };
+}
+
+/** Les moteurs d'effets et ce que REKA pilote avec chacun. */
+function enginesView(config, { logoUrl }) {
+  const { engines } = config;
+  const embed = baseEmbed(config, logoUrl)
+    .setTitle("Moteurs d'effets")
+    .setDescription(engines.intro || null)
+    .addFields(
+      engines.list.map((engine) => ({
+        name: engine.name,
+        value: engine.latency ? `${engine.controls}\nDélai ajouté à la voix : ${engine.latency}` : engine.controls,
+      })),
+    );
+  if (engines.note) embed.addFields({ name: 'Changer de moteur', value: engines.note });
+  return { embeds: [embed] };
+}
+
+/** Résultat de /stats. sales est null si Stripe n'est pas configuré. */
+function statsView(config, { periodLabel, openTickets, sales, missingOffers = [], logoUrl }) {
+  const embed = baseEmbed(config, logoUrl).setTitle('Statistiques').setDescription(`Période : ${periodLabel}`);
+  if (openTickets !== null) embed.addFields({ name: 'Tickets ouverts', value: String(openTickets) });
+
+  if (!sales) {
+    embed.addFields({ name: 'Ventes', value: 'Ajoute une clé Stripe (STRIPE_SECRET_KEY) pour voir les ventes.' });
+    return { embeds: [embed] };
+  }
+  const money = (cents, currency) =>
+    new Intl.NumberFormat('fr-FR', { style: 'currency', currency: currency.toUpperCase() }).format(cents / 100);
+  const plural = (count) => `${count} vente${count > 1 ? 's' : ''}`;
+  let count = 0;
+  let total = 0;
+  let currency = config.pricing.currency;
+  for (const { offer, count: n, total: amount, currency: cur } of sales) {
+    count += n;
+    total += amount;
+    if (cur) currency = cur;
+    embed.addFields({ name: offer.name, value: `${plural(n)}\n${money(amount, cur || currency)} TTC`, inline: true });
+  }
+  embed.addFields({ name: 'Total', value: `${plural(count)} · ${money(total, currency)} TTC` });
+  if (missingOffers.length) {
+    embed.addFields({ name: 'Non compté', value: `Lien introuvable dans ce compte Stripe : ${missingOffers.map((o) => o.name).join(', ')}.` });
+  }
+  return { embeds: [embed] };
+}
+
+/** Résultat de /diagnostic : une ligne par vérification. */
+function diagnosticView(config, { checks, logoUrl }) {
+  const problems = checks.filter((check) => check.status === 'error').length;
+  const embed = baseEmbed(config, logoUrl)
+    .setTitle('Diagnostic')
+    .setDescription(problems ? `${problems} point${problems > 1 ? 's' : ''} à corriger.` : 'Tout est en ordre.')
+    .addFields(
+      checks.map((check) => ({
+        name: check.name,
+        value: `${{ ok: 'OK', warn: 'À noter', error: 'À corriger', off: 'Non configuré' }[check.status]} · ${check.detail}`,
+      })),
+    );
+  return { embeds: [embed] };
+}
+
+/** Annonce publiée par /annonce. */
+function announcementEmbed(config, { title, message, imageUrl, logoUrl }) {
+  const embed = baseEmbed(config, logoUrl).setTitle(title).setDescription(message);
+  if (imageUrl) embed.setImage(imageUrl);
+  return embed;
+}
+
 module.exports = {
   ID,
   LOGO_PATH,
@@ -271,6 +381,12 @@ module.exports = {
   offerView,
   helpView,
   paymentsView,
+  versionView,
+  installView,
+  enginesView,
+  statsView,
+  diagnosticView,
+  announcementEmbed,
   aboutView,
   licenseView,
   ticketWelcome,

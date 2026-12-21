@@ -4,19 +4,22 @@ const { ActivityType, Client, Events, GatewayIntentBits, MessageFlags, Options, 
 const { ID, LOGO_PATH, offerView, aboutView, licenseView } = require('./views');
 const { publishPanel } = require('./panel');
 const { openTicket, askClose, confirmClose } = require('./tickets');
-const { buildCommands, handleCommand } = require('./commands');
+const { buildCommands, handleCommand, handleModal } = require('./commands');
 const log = require('./log');
 
 // Voir le salon, Envoyer des messages, Gérer les salons, Intégrer des liens,
-// Joindre des fichiers, Voir les anciens messages.
-const INVITE_PERMISSIONS = (
-  PermissionFlagsBits.ViewChannel |
-  PermissionFlagsBits.SendMessages |
-  PermissionFlagsBits.ManageChannels |
-  PermissionFlagsBits.EmbedLinks |
-  PermissionFlagsBits.AttachFiles |
-  PermissionFlagsBits.ReadMessageHistory
-).toString();
+// Joindre des fichiers, Voir les anciens messages ; Gérer les rôles si /client est active.
+function invitePermissions(config) {
+  let permissions =
+    PermissionFlagsBits.ViewChannel |
+    PermissionFlagsBits.SendMessages |
+    PermissionFlagsBits.ManageChannels |
+    PermissionFlagsBits.EmbedLinks |
+    PermissionFlagsBits.AttachFiles |
+    PermissionFlagsBits.ReadMessageHistory;
+  if (config.clientRoleId) permissions |= PermissionFlagsBits.ManageRoles;
+  return permissions.toString();
+}
 
 function createClient() {
   return new Client({
@@ -121,7 +124,7 @@ async function start(config, { token, stripeKey }) {
     log.info(`Connecté en tant que ${ready.user.tag}.`);
     log.info(
       `Lien d'invitation : https://discord.com/oauth2/authorize?client_id=${ready.user.id}` +
-        `&scope=bot%20applications.commands&permissions=${INVITE_PERMISSIONS}`,
+        `&scope=bot%20applications.commands&permissions=${invitePermissions(config)}`,
     );
     await registerAllCommands(ready, config, commands);
     try {
@@ -141,13 +144,12 @@ async function start(config, { token, stripeKey }) {
   client.on(Events.InteractionCreate, async (interaction) => {
     if (!interaction.inGuild()) return;
     try {
-      if (interaction.isChatInputCommand()) {
-        const context = { userId: interaction.user.id, logoUrl: logoUrl(interaction.client), stripeKey };
-        return await handleCommand(interaction, config, context);
-      }
+      const context = { userId: interaction.user.id, logoUrl: logoUrl(interaction.client), stripeKey };
+      if (interaction.isChatInputCommand()) return await handleCommand(interaction, config, context);
+      if (interaction.isModalSubmit()) return await handleModal(interaction, config, context);
       if (interaction.isButton() && interaction.customId.startsWith(ID.PREFIX)) return await handleButton(interaction, config);
     } catch (err) {
-      log.error(`Interaction ${interaction.isButton() ? interaction.customId : interaction.commandName} : ${err.stack || err}`);
+      log.error(`Interaction ${interaction.customId ?? interaction.commandName} : ${err.stack || err}`);
       const reply = { content: explain(err), flags: MessageFlags.Ephemeral };
       if (interaction.deferred) await interaction.editReply({ content: reply.content }).catch(() => {});
       else if (interaction.replied) await interaction.followUp(reply).catch(() => {});

@@ -49,6 +49,7 @@ Pour copier un identifiant : Discord → Paramètres → Avancés → **Mode dé
 |---|---|
 | `guildId` | Ton serveur : `/panneau` n'y est enregistrée que là, et la console prévient si le bot n'y est pas. Vide : tous les serveurs du bot. |
 | `pricesChannelId` | Salon des prix. Le panneau y est publié ou mis à jour à chaque démarrage. Vide : utilise `/panneau`. |
+| `clientRoleId` | Rôle donné par `/client` (par exemple « Client »). Vide : `/client` n'existe pas. Le bot a alors besoin de **Gérer les rôles**, et son rôle doit être au-dessus du rôle client. |
 | `tickets.enabled` | `true` pour afficher le bouton **Ouvrir un ticket**. |
 | `tickets.categoryId` | Catégorie où créer les tickets. |
 | `tickets.staffRoleIds` | Rôles de l'équipe qui voient les tickets, par exemple `["123456789012345678"]`. |
@@ -70,16 +71,27 @@ npm run check
 |---|---|---|
 | `/tarifs` | Tout le monde | Les offres et leurs boutons, en réponse privée |
 | `/reka` | Tout le monde | Présentation de REKA, configuration requise, téléchargement |
-| `/aide [sujet] [public]` | Tout le monde | Solution à un problème courant (SmartScreen, effets, REAPER, son qui craque, Discord, mises à jour, réglages). `public` l'affiche pour tout le salon |
+| `/version` | Tout le monde | Dernière version de REKA, date, taille, empreinte SHA-256 et téléchargement |
+| `/installation` | Tout le monde | Installer REKA en 3 étapes, avec les liens de Voicemeeter et REAPER |
+| `/moteurs` | Tout le monde | Les 5 moteurs d'effets, ce qu'ils pilotent et le délai ajouté à la voix |
+| `/aide [sujet]` | Tout le monde | Solution à un problème courant (SmartScreen, effets, REAPER, son qui craque, Discord, mises à jour, réglages) |
 | `/ticket ouvrir [offre]` | Tout le monde | Ouvre un ticket, comme le bouton du panneau |
 | `/ticket fermer` | Auteur du ticket, équipe | Ferme le ticket, après confirmation |
-| `/ticket ajouter membre` | Équipe | Donne accès au ticket à une autre personne |
-| `/ticket retirer membre` | Équipe | Retire cet accès |
+| `/ticket ajouter membre`, `/ticket retirer membre` | Équipe | Donne ou retire l'accès au ticket à une autre personne |
+| `/ticket renommer nom` | Équipe | Renomme le ticket (Discord limite à 2 renommages toutes les 10 minutes) |
 | `/lien offre [membre]` | Équipe | Envoie dans le salon le lien de paiement d'une offre, au nom du membre (dans un ticket : son auteur) |
 | `/paiement [membre] [email]` | Équipe | Vérifie sur Stripe si le membre a payé, et quelle offre (voir plus bas) |
+| `/client ajouter membre`, `/client retirer membre` | Équipe | Donne ou retire le rôle client (si `clientRoleId` est rempli) |
+| `/stats [periode]` | Gérer le serveur | Tickets ouverts et ventes Stripe par offre sur 7 jours, 30 jours, 12 mois ou depuis le début |
+| `/annonce [salon] [mention]` | Gérer le serveur | Ouvre un formulaire (titre, message, image) et publie une annonce aux couleurs de REKA |
+| `/diagnostic` | Gérer le serveur | Vérifie le salon des prix, les tickets, les rôles et la clé Stripe, et dit quoi corriger |
 | `/panneau [salon]` | Gérer le serveur | Publie le panneau, ou met à jour celui qui y est déjà |
 
+`/reka`, `/version`, `/installation`, `/moteurs` et `/aide` répondent en privé ; avec l'option `public`, la réponse s'affiche pour tout le salon, pratique pour répondre à quelqu'un.
+
 L'équipe, ce sont les rôles de `tickets.staffRoleIds` et les membres qui peuvent gérer le serveur, les salons ou les messages. Les commandes de l'équipe sont cachées aux autres membres ; pour changer qui les voit : Paramètres du serveur → **Intégrations** → reka.
+
+Pour qu'une mention de `/annonce` notifie, le bot a besoin de **Mentionner @everyone**, ou le rôle doit être mentionnable.
 
 Les commandes sont enregistrées sur le serveur `guildId` au démarrage. Si elles n'apparaissent pas, regarde la console : un message indique la cause (par exemple un bot invité sans `applications.commands`). Dans Discord, **Ctrl+R** recharge la liste.
 
@@ -105,7 +117,9 @@ config.json       offres, liens, textes, salons
 assets/           logo et bannière
 src/bot.js        connexion et boutons
 src/commands.js   commandes
-src/stripe.js     lecture des paiements Stripe (/paiement)
+src/stripe.js     lecture des paiements Stripe (/paiement, /stats)
+src/release.js    dernière version de REKA (/version)
+src/diagnostic.js vérifications de /diagnostic
 src/views.js      contenu des messages
 src/panel.js      publication du panneau
 src/tickets.js    tickets

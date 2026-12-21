@@ -29,6 +29,14 @@ function check(config) {
   config.help.forEach((topic) => json(views.helpView(config, { ...context, topicId: topic.id })));
   json(views.ticketWelcome(config, { userId: context.userId, offer: config.offers[0] }));
   json(views.paymentsView(config, { userId: context.userId, results: [], missingOffers: [], ...context }));
+  json(views.versionView(config, { ...context, info: null }));
+  json(views.versionView(config, { ...context, info: { version: '1.0.0', build: 1, size: 1048576, sha256: 'a'.repeat(64), published: '2026-01-01T00:00:00Z' } }));
+  json(views.installView(config, context));
+  json(views.enginesView(config, context));
+  json(views.statsView(config, { ...context, periodLabel: 'test', openTickets: 0, sales: config.offers.map((offer) => ({ offer, count: 1, total: 1000, currency: 'eur' })) }));
+  json(views.statsView(config, { ...context, periodLabel: 'test', openTickets: 0, sales: null }));
+  json(views.diagnosticView(config, { ...context, checks: [{ name: 'Test', status: 'ok', detail: 'ok' }] }));
+  views.announcementEmbed(config, { ...context, title: 'Titre', message: 'Message', imageUrl: null }).toJSON();
   const commands = buildCommands(config, { stripeEnabled: true });
   commands.forEach((command) => command.toJSON());
   log.info(`Commandes : ${commands.map((command) => `/${command.name}`).join(' ')}`);

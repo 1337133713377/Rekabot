@@ -108,12 +108,34 @@ function loadConfig() {
   if (help.length > 25) fail('help : 25 sujets au maximum.');
   if (new Set(help.map((topic) => topic.id)).size !== help.length) fail('help : deux sujets ont le même id.');
 
+  const install = {
+    steps: (raw.install?.steps ?? []).map((step, index) => {
+      const title = text(step.title);
+      const body = text(step.text);
+      if (!title || !body) fail(`install.steps[${index}] : title et text sont obligatoires.`);
+      return { title, text: body };
+    }),
+    notes: (raw.install?.notes ?? []).map(String),
+  };
+  if (install.steps.length > 10) fail('install.steps : 10 étapes au maximum.');
+
+  const engines = {
+    intro: text(raw.engines?.intro),
+    list: (raw.engines?.list ?? []).map((engine, index) => {
+      if (!engine.name || !engine.controls) fail(`engines.list[${index}] : name et controls sont obligatoires.`);
+      return { name: String(engine.name), controls: text(engine.controls), latency: text(engine.latency) };
+    }),
+    note: text(raw.engines?.note),
+  };
+  if (engines.list.length > 20) fail('engines.list : 20 moteurs au maximum.');
+
   const tickets = raw.tickets ?? {};
   const staffRoleIds = (tickets.staffRoleIds ?? []).map((id, i) => checkId(id, `tickets.staffRoleIds[${i}]`)).filter(Boolean);
 
   return {
     guildId: checkId(raw.guildId, 'guildId'),
     pricesChannelId: checkId(raw.pricesChannelId, 'pricesChannelId'),
+    clientRoleId: checkId(raw.clientRoleId, 'clientRoleId'),
     brand: {
       name: String(raw.brand?.name || 'REKA'),
       color: parseInt(color.slice(1), 16),
@@ -148,6 +170,8 @@ function loadConfig() {
       contact: text(raw.license?.contact),
     },
     help,
+    install,
+    engines,
     tickets: {
       enabled: tickets.enabled === true,
       categoryId: checkId(tickets.categoryId, 'tickets.categoryId'),

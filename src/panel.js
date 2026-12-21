@@ -45,4 +45,4 @@ async function publishPanel(channel, config) {
   return { message: await channel.send(payload), updated: false };
 }
 
-module.exports = { publishPanel, POSTABLE };
+module.exports = { publishPanel, missingPermissions, isPanel, POSTABLE };

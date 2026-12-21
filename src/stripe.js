@@ -87,6 +87,34 @@ async function findPayments(config, key, { userId, email }) {
   return { results, missingOffers: config.offers.filter((offer) => !ids.has(offer.id)) };
 }
 
+/** Ventes réussies par offre depuis `since` (secondes Unix), ou depuis le début. */
+async function salesStats(config, key, since) {
+  const ids = await offerLinkIds(config, key);
+  const sales = [];
+  for (const offer of config.offers) {
+    const linkId = ids.get(offer.id);
+    if (!linkId) continue;
+    const entry = { offer, count: 0, total: 0, currency: null };
+    const params = { payment_link: linkId, status: 'complete', 'created[gte]': since };
+    for await (const session of listAll(key, '/checkout/sessions', params)) {
+      if (session.payment_status === 'unpaid') continue;
+      entry.count += 1;
+      entry.total += session.amount_total ?? 0;
+      entry.currency = session.currency;
+    }
+    sales.push(entry);
+  }
+  return { sales, missingOffers: config.offers.filter((offer) => !ids.has(offer.id)) };
+}
+
+/** Vérifie la clé : retourne le nombre d'offres reliées à un lien de ce compte Stripe. */
+async function checkKey(config, key) {
+  await get(key, '/payment_links', { limit: 1 });
+  linkIdsCache = null;
+  const ids = await offerLinkIds(config, key);
+  return { linked: ids.size, missingOffers: config.offers.filter((offer) => !ids.has(offer.id)) };
+}
+
 function explainStripeError(err) {
   if (err.status === 401) return 'La clé Stripe (STRIPE_SECRET_KEY) est invalide.';
   if (err.status === 403) {
@@ -95,4 +123,4 @@ function explainStripeError(err) {
   return `Stripe ne répond pas correctement : ${err.message}`;
 }
 
-module.exports = { findPayments, StripeError, explainStripeError };
+module.exports = { findPayments, salesStats, checkKey, StripeError, explainStripeError };

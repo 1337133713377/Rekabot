@@ -1,6 +1,7 @@
 {
   "guildId": "1583944285219332098",
   "pricesChannelId": "1583957370839769340",
+  "clientRoleId": "",
 
   "brand": {
     "name": "REKA",
@@ -14,7 +15,12 @@
     "github": "https://github.com/1337133713377/reka",
     "download": "https://github.com/1337133713377/reka/releases/latest/download/REKA.exe",
     "license": "https://github.com/1337133713377/reka/blob/main/LICENSE",
-    "issues": "https://github.com/1337133713377/reka/issues"
+    "issues": "https://github.com/1337133713377/reka/issues",
+    "changelog": "https://github.com/1337133713377/reka/blob/main/reaper_mixer/NOUVEAUTES.md",
+    "versionInfo": "https://github.com/1337133713377/reka/releases/download/build-latest/version.json",
+    "voicemeeterPotato": "https://vb-audio.com/Voicemeeter/potato.htm",
+    "voicemeeterBanana": "https://vb-audio.com/Voicemeeter/banana.htm",
+    "reaper": "https://www.reaper.fm/download.php"
   },
 
   "pricing": {
@@ -101,6 +107,59 @@
     ],
     "firstLaunch": "REKA.exe n'est pas signé numériquement : Windows SmartScreen affiche un avertissement au premier lancement. Clique sur « Informations complémentaires », puis « Exécuter quand même ».",
     "demo": "Lance `REKA.exe --demo` pour voir la console avec des moteurs simulés, sans Voicemeeter ni REAPER."
+  },
+
+  "install": {
+    "steps": [
+      {
+        "title": "Installe les moteurs",
+        "text": "Voicemeeter Potato ou Banana pour le son. Pour les effets : REAPER (conseillé), FL Studio ou Equalizer APO, ou le moteur REKA intégré, sans rien installer de plus."
+      },
+      {
+        "title": "Lance REKA",
+        "text": "Télécharge REKA.exe et ouvre-le. Au premier lancement, tu choisis ton édition de Voicemeeter, ton moteur d'effets, puis ton écran : la console REKA ou l'écran Pulse."
+      },
+      {
+        "title": "Branche les effets (une seule fois, avec REAPER)",
+        "text": "Réglages → « Ouvrir les préférences audio de REAPER » → Audio system : ASIO → pilote : « Voicemeeter Insert Virtual ASIO »."
+      }
+    ],
+    "notes": [
+      "Il manque un moteur ? REKA te donne le lien de téléchargement, ou te laisse indiquer où il est installé.",
+      "Pour voir la console sans rien installer : `REKA.exe --demo`."
+    ]
+  },
+
+  "engines": {
+    "intro": "REKA pilote tes effets avec le moteur de ton choix.",
+    "list": [
+      {
+        "name": "REAPER (conseillé)",
+        "controls": "Plugins VST2, VST3 et CLAP : ajout, bypass, interface, déplacement, projets.",
+        "latency": "2 tampons ASIO + plugins"
+      },
+      {
+        "name": "REKA intégré",
+        "controls": "Plugins VST2 et VST3 chargés par REKA, sans REAPER : ajout, bypass, interface, déplacement. Chaînes et réglages partagés dans le .reka, reprise des effets d'un projet REAPER.",
+        "latency": "plugins seulement"
+      },
+      {
+        "name": "FL Studio",
+        "controls": "Lancement et envoi du son ; les effets se règlent dans FL Studio.",
+        "latency": "2 tampons ASIO + plugins"
+      },
+      {
+        "name": "Equalizer APO",
+        "controls": "Plugins VST2 64 bits, appliqués directement par Windows.",
+        "latency": "plugins seulement"
+      },
+      {
+        "name": "Aucun",
+        "controls": "Voicemeeter seul : volumes, routing, VU-mètres.",
+        "latency": "aucun"
+      }
+    ],
+    "note": "Tu changes de moteur quand tu veux dans Réglages → Général ; REKA redémarre pour l'appliquer."
   },
 
   "license": {

@@ -144,8 +144,38 @@ async function removeMember(interaction, config, user) {
   return interaction.reply({ content: `${user} a été retiré du ticket.`, allowedMentions: { parse: [] } });
 }
 
+async function renameTicket(interaction, config, name) {
+  if (!(await checkStaffInTicket(interaction, config))) return undefined;
+  await interaction.deferReply();
+  // Discord limite les renommages à 2 toutes les 10 minutes par salon : on n'attend pas plus de 8 secondes.
+  const renamed = interaction.channel.setName(name.slice(0, 100), `Renommé par ${interaction.user.username}`);
+  const result = await Promise.race([renamed.then(() => 'ok'), new Promise((done) => setTimeout(() => done('wait'), 8000))]);
+  renamed.catch(() => {});
+  return interaction.editReply(
+    result === 'ok'
+      ? `Ticket renommé : ${interaction.channel}`
+      : 'Discord limite les renommages à 2 toutes les 10 minutes : le nouveau nom sera appliqué dès que possible.',
+  );
+}
+
+function countOpenTickets(guild) {
+  return guild.channels.cache.filter((channel) => ticketOwner(channel)).size;
+}
+
 function flagName(flag) {
   return Object.keys(PermissionFlagsBits).find((name) => PermissionFlagsBits[name] === flag);
 }
 
-module.exports = { openTicket, askClose, confirmClose, addMember, removeMember, ticketOwner, isStaff };
+module.exports = {
+  openTicket,
+  askClose,
+  confirmClose,
+  addMember,
+  removeMember,
+  renameTicket,
+  countOpenTickets,
+  ticketOwner,
+  isStaff,
+  MEMBER_ACCESS,
+  BOT_ACCESS,
+};
