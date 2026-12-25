@@ -7,6 +7,7 @@ const { missingPermissions, isPanel, PANELS } = require('./panel');
 const { ticketOwner } = require('./tickets');
 const { checkKey, explainStripeError, StripeError } = require('./stripe');
 const { paymentsStatus, PAYMENT_PERMISSIONS } = require('./payments');
+const { findSupportRole, roleProblem, supportStatus } = require('./support');
 
 const TICKET_PERMISSIONS = [
   [PermissionFlagsBits.ViewChannel, 'Voir les salons'],
@@ -67,17 +68,21 @@ function staffCheck(guild, config) {
   return { status: 'ok', detail: found.map((role) => `${role}`).join(', ') };
 }
 
-function clientRoleCheck(guild, me, config) {
+function clientRoleCheck(guild, config) {
   if (!config.clientRoleId) return { status: 'off', detail: 'clientRoleId est vide : /client est désactivée.' };
   const role = guild.roles.cache.get(config.clientRoleId);
   if (!role) return { status: 'error', detail: `Rôle ${config.clientRoleId} introuvable (clientRoleId).` };
-  if (!me.permissions.has(PermissionFlagsBits.ManageRoles)) {
-    return { status: 'error', detail: 'Le bot n\'a pas la permission « Gérer les rôles ».' };
-  }
-  if (me.roles.highest.comparePositionTo(role) <= 0) {
-    return { status: 'error', detail: `Place le rôle du bot au-dessus de ${role} dans Paramètres du serveur → Rôles.` };
-  }
-  return { status: 'ok', detail: `${role}` };
+  const problem = roleProblem(guild, role);
+  return problem ? { status: 'error', detail: problem } : { status: 'ok', detail: `${role}` };
+}
+
+function supportRoleCheck(guild, config) {
+  if (!config.supportRole) return { status: 'off', detail: 'supportRole est vide : le tag du serveur ne donne pas de rôle.' };
+  const { role, problem } = findSupportRole(guild, config);
+  const { lastSync, lastError, count } = supportStatus();
+  if (problem || lastError) return { status: 'error', detail: problem ?? lastError };
+  if (!lastSync) return { status: 'ok', detail: `${role}, première lecture des membres en cours.` };
+  return { status: 'ok', detail: `${role} : ${count} membre${count > 1 ? 's' : ''} avec le tag du serveur.` };
 }
 
 async function stripeCheck(config, stripeKey) {
@@ -123,7 +128,8 @@ async function runDiagnostic(interaction, config, { stripeKey }) {
     { name: 'Salon des commandes', ...(await panelCheck(client, config, 'commandes')) },
     { name: 'Tickets', ...ticketsCheck(guild, me, config) },
     { name: 'Équipe', ...staffCheck(guild, config) },
-    { name: 'Rôle client', ...clientRoleCheck(guild, me, config) },
+    { name: 'Rôle client', ...clientRoleCheck(guild, config) },
+    { name: 'Rôle de soutien', ...supportRoleCheck(guild, config) },
     { name: 'Stripe', ...(await stripeCheck(config, stripeKey)) },
     { name: 'Annonce des paiements', ...(await paymentsCheck(client, config, stripeKey)) },
   ];

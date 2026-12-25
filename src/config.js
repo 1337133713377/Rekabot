@@ -52,6 +52,12 @@ function checkId(value, where) {
   return String(value);
 }
 
+/** Un rôle : son identifiant ou son nom. */
+function checkRole(value, where) {
+  const role = String(value ?? '').trim();
+  return /^\d+$/.test(role) ? checkId(role, where) : role;
+}
+
 function loadConfig() {
   if (!fs.existsSync(CONFIG_FILE)) fail('fichier introuvable.');
 
@@ -129,15 +135,20 @@ function loadConfig() {
   };
   if (engines.list.length > 20) fail('engines.list : 20 moteurs au maximum.');
 
+  const guildId = checkId(raw.guildId, 'guildId');
+  const supportRole = checkRole(raw.supportRole, 'supportRole');
+  if (supportRole && !guildId) fail('supportRole demande guildId : le serveur dont le tag est suivi.');
+
   const tickets = raw.tickets ?? {};
   const staffRoleIds = (tickets.staffRoleIds ?? []).map((id, i) => checkId(id, `tickets.staffRoleIds[${i}]`)).filter(Boolean);
 
   return {
-    guildId: checkId(raw.guildId, 'guildId'),
+    guildId,
     pricesChannelId: checkId(raw.pricesChannelId, 'pricesChannelId'),
     commandsChannelId: checkId(raw.commandsChannelId, 'commandsChannelId'),
     paymentsChannelId: checkId(raw.paymentsChannelId, 'paymentsChannelId'),
     clientRoleId: checkId(raw.clientRoleId, 'clientRoleId'),
+    supportRole,
     brand: {
       name: String(raw.brand?.name || 'REKA'),
       color: parseInt(color.slice(1), 16),

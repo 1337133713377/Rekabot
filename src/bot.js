@@ -6,10 +6,12 @@ const { publishPanel, PANELS } = require('./panel');
 const { openTicket, askClose, confirmClose } = require('./tickets');
 const { buildCommands, handleCommand, handleModal, panelPayload, infoView } = require('./commands');
 const { startPaymentWatch } = require('./payments');
+const { startSupportWatch, hasMembersIntent } = require('./support');
 const log = require('./log');
 
 // Voir le salon, Envoyer des messages, Gérer les salons, Intégrer des liens,
-// Joindre des fichiers, Voir les anciens messages ; Gérer les rôles si /client est active.
+// Joindre des fichiers, Voir les anciens messages ; Gérer les rôles si /client ou
+// le rôle de soutien est actif.
 function invitePermissions(config) {
   let permissions =
     PermissionFlagsBits.ViewChannel |
@@ -18,13 +20,13 @@ function invitePermissions(config) {
     PermissionFlagsBits.EmbedLinks |
     PermissionFlagsBits.AttachFiles |
     PermissionFlagsBits.ReadMessageHistory;
-  if (config.clientRoleId) permissions |= PermissionFlagsBits.ManageRoles;
+  if (config.clientRoleId || config.supportRole) permissions |= PermissionFlagsBits.ManageRoles;
   return permissions.toString();
 }
 
-function createClient() {
+function createClient({ membersIntent }) {
   return new Client({
-    intents: [GatewayIntentBits.Guilds],
+    intents: [GatewayIntentBits.Guilds, ...(membersIntent ? [GatewayIntentBits.GuildMembers] : [])],
     makeCache: Options.cacheWithLimits({ ...Options.DefaultMakeCacheSettings, MessageManager: 25 }),
     presence: { activities: [{ type: ActivityType.Custom, name: 'reka.help', state: 'reka.help' }] },
   });
@@ -129,7 +131,9 @@ function explain(err) {
 }
 
 async function start(config, { token, stripeKey }) {
-  const client = createClient();
+  // Seul le rôle de soutien a besoin de voir les membres.
+  const membersIntent = Boolean(config.supportRole) && (await hasMembersIntent(token));
+  const client = createClient({ membersIntent });
   const commands = buildCommands(config, { stripeEnabled: Boolean(stripeKey) });
 
   if (stripeKey) {
@@ -146,6 +150,7 @@ async function start(config, { token, stripeKey }) {
     await registerAllCommands(ready, config, commands);
     await syncPanels(ready, config);
     startPaymentWatch(ready, config, stripeKey, { logoUrl: () => logoUrl(ready) });
+    startSupportWatch(ready, config, { membersIntent });
     // En dernier : un changement d'avatar limité par Discord ne doit rien bloquer.
     ensureAvatar(ready);
   });

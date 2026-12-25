@@ -27,11 +27,13 @@ Les boutons restent valables après un redémarrage. Au démarrage, le bot met �
 
 Dans le salon des paiements, le bot annonce chaque paiement Stripe réussi : l'offre, le montant, le membre Discord qui a payé, son nom et son e-mail, son ticket s'il en a un ouvert, et un bouton **Voir dans Stripe**. Voir [Annonce des paiements](#annonce-des-paiements).
 
+Le bot donne un rôle aux membres qui affichent le tag du serveur, et le retire quand ils l'enlèvent. Voir [Rôle de soutien](#rôle-de-soutien).
+
 ## 1. Créer le bot sur Discord
 
 1. [Discord Developer Portal](https://discord.com/developers/applications) → **New Application** → nom : `reka`.
 2. Onglet **Bot** → **Reset Token** → copie le jeton. Il ne doit jamais être partagé ni publié.
-3. Aucun *Privileged Gateway Intent* n'est nécessaire.
+3. Même onglet, *Privileged Gateway Intents* : active **Server Members Intent**. Il sert seulement au [rôle de soutien](#rôle-de-soutien) ; sans lui, le reste du bot marche.
 
 Le logo du dossier `assets` devient l'avatar du bot au premier démarrage s'il n'en a pas.
 
@@ -43,7 +45,7 @@ Le logo du dossier `assets` devient l'avatar du bot au premier démarrage s'il n
 4. Onglet **Environment** : ajoute la variable `DISCORD_TOKEN` avec le jeton, et coche **secret**.
 5. Démarre. La console affiche le **lien d'invitation** du bot : ouvre-le pour l'ajouter au serveur.
 
-Permissions demandées par le lien : Voir les salons, Envoyer des messages, Intégrer des liens, Joindre des fichiers, Voir les anciens messages, Gérer les salons (pour les tickets).
+Permissions demandées par le lien : Voir les salons, Envoyer des messages, Intégrer des liens, Joindre des fichiers, Voir les anciens messages, Gérer les salons (pour les tickets), Gérer les rôles (pour le rôle de soutien et `/client`).
 
 ## 3. Configurer `config.json`
 
@@ -56,6 +58,7 @@ Pour copier un identifiant : Discord → Paramètres → Avancés → **Mode dé
 | `commandsChannelId` | Salon des commandes. Le panneau des commandes y est publié ou mis à jour à chaque démarrage. Vide : utilise `/panneau type:Commandes`. |
 | `paymentsChannelId` | Salon où chaque paiement réussi est annoncé. Demande la clé Stripe. Vide : pas d'annonce. |
 | `clientRoleId` | Rôle donné par `/client` (par exemple « Client »). Vide : `/client` n'existe pas. Le bot a alors besoin de **Gérer les rôles**, et son rôle doit être au-dessus du rôle client. |
+| `supportRole` | Rôle donné aux membres qui affichent le tag du serveur : son nom ou son identifiant. Demande `guildId`. Vide : pas de rôle. Voir [Rôle de soutien](#rôle-de-soutien). |
 | `tickets.enabled` | `true` pour afficher le bouton **Ouvrir un ticket**. |
 | `tickets.categoryId` | Catégorie où créer les tickets. |
 | `tickets.staffRoleIds` | Rôles de l'équipe qui voient les tickets, par exemple `["123456789012345678"]`. |
@@ -91,7 +94,7 @@ npm run check
 | `/client ajouter membre`, `/client retirer membre` | Équipe | Donne ou retire le rôle client (si `clientRoleId` est rempli) |
 | `/stats [periode]` | Gérer le serveur | Tickets ouverts et ventes Stripe par offre sur 7 jours, 30 jours, 12 mois ou depuis le début |
 | `/annonce [salon] [mention]` | Gérer le serveur | Ouvre un formulaire (titre, message, image) et publie une annonce aux couleurs de REKA |
-| `/diagnostic` | Gérer le serveur | Vérifie les salons des prix, des commandes et des paiements, les tickets, les rôles et la clé Stripe, et dit quoi corriger |
+| `/diagnostic` | Gérer le serveur | Vérifie les salons des prix, des commandes et des paiements, les tickets, les rôles (équipe, client, soutien) et la clé Stripe, et dit quoi corriger |
 | `/panneau [type] [salon]` | Gérer le serveur | Publie le panneau des tarifs (par défaut) ou des commandes, ou met à jour celui qui y est déjà |
 
 `/reka`, `/version`, `/installation`, `/moteurs` et `/aide` répondent en privé ; avec l'option `public`, la réponse s'affiche pour tout le salon, pratique pour répondre à quelqu'un.
@@ -123,6 +126,18 @@ Avec `paymentsChannelId` et la clé Stripe, le bot relit Stripe toutes les 20 se
 - Les paiements annoncés sont notés dans `data/paiements.json` : rien n'est annoncé deux fois, et un paiement fait pendant que le bot est éteint est annoncé au redémarrage. Garde ce dossier quand tu mets à jour les fichiers du bot.
 - **Membre** indique « Non relié » quand l'acheteur a ouvert le lien de paiement ailleurs que sur Discord : retrouve-le par son e-mail.
 
+## Rôle de soutien
+
+Un membre qui affiche le tag du serveur à côté de son pseudo reçoit le rôle `supportRole` ; il le perd quand il enlève le tag ou affiche celui d'un autre serveur.
+
+1. Developer Portal → ton application → **Bot** → active **Server Members Intent**, puis enregistre.
+2. Paramètres du serveur → **Rôles** : donne **Gérer les rôles** au rôle du bot, et place-le **au-dessus** du rôle de soutien.
+3. Redémarre le bot. La console affiche `Rôle de soutien actif` ; sinon, elle dit quoi corriger, comme `/diagnostic`.
+
+- Le changement est suivi en direct. Le bot relit aussi tous les membres au démarrage puis toutes les 10 minutes : ce qui a changé pendant un arrêt est rattrapé.
+- Le nom du rôle est comparé sans majuscules, accents, espaces ni émojis. Si deux rôles ont le même nom, mets l'identifiant.
+- Un rôle donné à la main à un membre sans tag n'est pas retiré. Les membres vus avec le tag sont notés dans `data/soutiens.json` : garde ce dossier quand tu mets à jour les fichiers du bot.
+
 ## Tickets
 
 Un ticket par personne. Le salon n'est visible que par son auteur, les rôles de l'équipe et le bot. Ouvert depuis une offre, il indique l'offre concernée. L'auteur ou l'équipe le ferment avec **Fermer le ticket**, après confirmation ; le salon est alors supprimé.
@@ -137,6 +152,7 @@ src/bot.js        connexion et boutons
 src/commands.js   commandes
 src/stripe.js     lecture des paiements Stripe (/paiement, /stats, annonces)
 src/payments.js   annonce des paiements
+src/support.js    rôle de soutien (tag du serveur)
 src/release.js    dernière version de REKA (/version)
 src/diagnostic.js vérifications de /diagnostic
 src/views.js      contenu des messages
